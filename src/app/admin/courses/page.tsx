@@ -1,0 +1,213 @@
+import { AskButton } from "@/components/ask";
+import Link from "next/link";
+import { AddPanel } from "@/components/add-panel";
+import { connection } from "next/server";
+import { Trash2 } from "lucide-react";
+import { prisma } from "@/lib/prisma";
+import {
+  Alert,
+  Badge,
+  Button,
+  Card,
+  CardHeader,
+  Field,
+  Input,
+  PageHeader,
+  Select,
+  Table,
+} from "@/components/ui";
+
+import { DownloadForm } from "@/components/download-form";
+import { ConfirmDelete } from "@/components/confirm-delete";
+import { createCourse, deleteCourse, updateCourse } from "./actions";
+import { dateInputValue, formatDate } from "@/lib/utils";
+import { CourseDates } from "@/components/course-dates";
+
+export const instant = false;
+
+async function getData() {
+  await connection();
+  const [courses, teachers] = await Promise.all([
+    prisma.course.findMany({
+      orderBy: { createdAt: "desc" },
+      include: {
+        teacher: { include: { user: true } },
+        _count: { select: { students: true } },
+      },
+    }),
+    prisma.teacher.findMany({
+      orderBy: { user: { name: "asc" } },
+      include: { user: true },
+    }),
+  ]);
+  return { courses, teachers };
+}
+
+const ERRORS: Record<string, string> = {
+  required: "Please fill in all required fields correctly.",
+  title: "Course title already exists.",
+  dates: "Please pick a start and an end date (the end can't be before the start, and a course can be at most 60 months).",
+  inuse:
+    "This course still has students, quizzes, assignments or assessments, so it can't be deleted. Untick \"Active course\" when editing it to hide it instead.",
+};
+
+export default async function CoursesPage({
+  searchParams,
+}: {
+  searchParams: Promise<{
+    error?: string;
+    created?: string;
+    updated?: string;
+    edit?: string;
+  }>;
+}) {
+  const { courses, teachers } = await getData();
+  const sp = await searchParams;
+  const error = sp.error ? ERRORS[sp.error] : null;
+  const editing = sp.edit ? courses.find((c) => c.id === sp.edit) : null;
+
+  return (
+    <div>
+      <PageHeader
+        title="Courses"
+        subtitle={`${courses.length} course${courses.length === 1 ? "" : "s"}`}
+        action={
+          <>
+            <AddPanel title="Download the course list" label="Download" icon="download">
+        <div className="p-5">
+          <DownloadForm action="/api/export/courses" fields={[]} />
+        </div>
+      </AddPanel>
+            <AddPanel title="Add a course" label="Add course" notice={error && <Alert tone="error">{error}</Alert>} subtitle="The course code for roll numbers is set automatically" id="add" open={Boolean(error) && sp.error !== "inuse"}>
+          <form action={createCourse} className="grid gap-4 sm:grid-cols-2">
+            <Field label="Title" required>
+              <Input name="title" required minLength={2} maxLength={80} />
+            </Field>
+            <div className="hidden sm:block" />
+            <CourseDates />
+            <div className="sm:col-span-2">
+              <Field label="Description" required>
+                <textarea
+                  name="description"
+                  rows={3}
+                  required
+                  placeholder="Describe the course"
+                  className="w-full rounded-lg border border-slate-400/70 bg-white px-3.5 py-2.5 text-base text-slate-900 outline-none focus:border-brand-500 focus:ring-3 focus:ring-brand-200"
+                />
+              </Field>
+            </div>
+            <div className="form-end">
+              <AskButton ask="Add this course?" yes="Yes, add course" review note="It also shows on the website.">Add course</AskButton>
+            </div>
+          </form>
+        </AddPanel>
+          </>
+        }
+      />
+
+      {editing && (
+        <AddPanel key={editing.id} title="Edit course" subtitle={`${editing.title}, code ${editing.code ?? "not set"}`} back="/admin/courses" notice={error && <Alert tone="error">{error}</Alert>}>
+          <form action={updateCourse} className="grid gap-4 sm:grid-cols-2">
+            <input type="hidden" name="id" value={editing.id} />
+            <Field label="Title" required>
+              <Input name="title" defaultValue={editing.title} required minLength={2} maxLength={80} />
+            </Field>
+            <Field label="Assign teacher">
+              <Select name="teacherId" defaultValue={editing.teacherId ?? ""}>
+                <option value="">Unassigned</option>
+                {teachers.map((t) => (
+                  <option key={t.id} value={t.id}>{t.user.name}</option>
+                ))}
+              </Select>
+            </Field>
+            <CourseDates
+              defaultStart={editing.startDate ? dateInputValue(editing.startDate) : ""}
+              defaultEnd={editing.endDate ? dateInputValue(editing.endDate) : ""}
+              fallbackMonths={editing.durationMonths}
+            />
+            <div className="sm:col-span-2">
+              <Field label="Description" required>
+                <textarea
+                  name="description"
+                  rows={3}
+                  required
+                  defaultValue={editing.description ?? ""}
+                  placeholder="Describe the course"
+                  className="w-full rounded-lg border border-slate-400/70 bg-white px-3.5 py-2.5 text-base text-slate-900 outline-none focus:border-brand-500 focus:ring-3 focus:ring-brand-200"
+                />
+              </Field>
+            </div>
+            <label className="flex cursor-pointer items-center gap-2 text-base text-slate-700">
+              <input
+                type="checkbox"
+                name="active"
+                defaultChecked={editing.active}
+                className="h-4 w-4 rounded border-slate-300 text-brand-600 focus:ring-brand-500"
+              />
+              Active course
+            </label>
+            <div className="form-end">
+              <AskButton ask="Save these changes?" yes="Yes, save" review note="The course page on the website changes too.">Save changes</AskButton>
+            </div>
+          </form>
+        </AddPanel>
+      )}
+
+      {error && <Alert tone="error">{error}</Alert>}
+      {sp.created === "1" && <Alert tone="success">Course created successfully.</Alert>}
+      {sp.updated === "1" && <Alert tone="success">Course updated successfully.</Alert>}
+
+      <Card>
+        <CardHeader title="All courses" />
+        <Table wide head={["Course", "Duration", "Teacher", "Students", "Actions"]}>
+          {courses.map((c) => (
+            <tr key={c.id} className="hover:bg-slate-50">
+              <td className="px-4 py-3">
+                <p className="font-medium text-slate-800">{c.title}</p>
+                <p className="text-sm  text-slate-500">Code: {c.code ?? "not set"}</p>
+                {c.description && <p className="line-clamp-1 text-sm text-slate-500">{c.description.replace(/[#*_]+/g, "").trim()}</p>}
+              </td>
+              <td className="px-4 py-3 text-slate-600">
+                <p>{c.durationMonths} {c.durationMonths === 1 ? "month" : "months"}</p>
+                {(c.startDate || c.endDate) && (
+                  <p className="whitespace-nowrap text-sm text-slate-500">
+                    {c.startDate ? formatDate(c.startDate) : "?"} – {c.endDate ? formatDate(c.endDate) : "?"}
+                  </p>
+                )}
+              </td>
+              <td className="px-4 py-3 text-slate-600">{c.teacher?.user.name ?? "—"}</td>
+              <td className="px-4 py-3">{c._count.students}</td>
+              <td className="px-4 py-3">
+                <div className="flex items-center gap-2">
+                  <Link
+                    href={`/admin/courses?edit=${c.id}`}
+                    className="btn-row"
+                  >
+                    Edit
+                  </Link>
+                  <Link
+                    href={`/admin/students?course=${c.id}`}
+                    className="btn-row"
+                  >
+                    View students
+                  </Link>
+                  <ConfirmDelete
+                    action={deleteCourse}
+                    message={`Delete ${c.title}? This may affect students and teachers.`}
+                    fields={<input type="hidden" name="id" value={c.id} />}
+                  >
+                    <Trash2 className="h-4 w-4" />
+                  </ConfirmDelete>
+                </div>
+              </td>
+            </tr>
+          ))}
+          {courses.length === 0 && (
+            <tr><td colSpan={5} className="px-4 py-10 text-center text-base text-slate-500">No courses yet.</td></tr>
+          )}
+        </Table>
+      </Card>
+
+    </div>
+  );
+}
