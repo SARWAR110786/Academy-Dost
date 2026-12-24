@@ -15,11 +15,12 @@ export const SWAPS = [
 ];
 
 export const VIDEOS = [
-  { id: "student", title: "Add a student", who: "Admin", text: "Details, course, guardian and login on one form.", time: "0:25" },
-  { id: "fees", title: "Collect a fee", who: "Admin", text: "Issue challans to a class and mark one as paid.", time: "0:20" },
-  { id: "attendance", title: "Take attendance", who: "Teacher", text: "The whole class in a few taps.", time: "0:13" },
-  { id: "report", title: "See the month's money", who: "Admin", text: "Fees, expenses and what is left.", time: "0:22" },
-  { id: "pupil", title: "What a student sees", who: "Student", text: "Fee slips, attendance, results and homework.", time: "0:16" },
+  { id: "full", title: "The full demo", who: "Everyone", text: "What it is, how it works and how you start.", time: "2:01" },
+  { id: "student", title: "Add a student", who: "Admin", text: "Details, course, guardian and login on one form.", time: "0:24" },
+  { id: "fees", title: "Collect a fee", who: "Admin", text: "Issue challans to a class and mark one as paid.", time: "0:26" },
+  { id: "attendance", title: "Take attendance", who: "Teacher", text: "The whole class in a few taps.", time: "0:17" },
+  { id: "report", title: "See the month's money", who: "Admin", text: "Fees, expenses and what is left.", time: "0:21" },
+  { id: "pupil", title: "What a student sees", who: "Student", text: "Fee slips, attendance, results and homework.", time: "0:17" },
 ];
 
 export const FEATURES = [

@@ -26,14 +26,14 @@
   });
 
   const video = $(".player video"), box = $(".player"), phone = matchMedia("(max-width:700px)");
-  const file = (id, ext) => `${root.dataset.base || "/site/"}v-${id}-${phone.matches ? "p" : "d"}.${ext}`;
+  const file = (id, ext) => `${root.dataset.base || "/site/"}v-${id}${id === "full" ? "" : phone.matches ? "-p" : "-d"}.${ext}`;
   const load = (id, play) => {
-    video.dataset.id = id; video.poster = file(id, "webp");
+    video.dataset.id = id; box.classList.toggle("wide", id === "full"); video.poster = file(id, "webp");
     const b = $(`[data-video=${id}]`); $$("[data-video]").forEach((x) => x.setAttribute("aria-pressed", x === b));
     video.setAttribute("aria-label", "Demo video: " + $("b", b).textContent); box.classList.toggle("on", !!play); video.controls = !!play;
     if (play) { video.src = file(id, "mp4"); video.play().catch(() => {}); } else { video.removeAttribute("src"); video.load(); }
   };
-  load("student"); phone.addEventListener("change", () => load(video.dataset.id));
+  load("full"); phone.addEventListener("change", () => load(video.dataset.id));
   $(".bigplay").onclick = () => load(video.dataset.id, true);
   $$("[data-video]").forEach((b) => (b.onclick = () => { load(b.dataset.video, true); const r = box.getBoundingClientRect(); if (r.top < 70 || r.bottom > innerHeight + 200) box.scrollIntoView({ block: "center" }); }));
 

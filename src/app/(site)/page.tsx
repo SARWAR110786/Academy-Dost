@@ -84,10 +84,10 @@ export default function Home() {
         <section className="videos" id="videos">
           <div className="wrap">
             <h2>See it work before you decide</h2>
-            <p className="lead">Short videos of the real portal, recorded with sample data. No sound needed.</p>
+            <p className="lead">Start with the full demo, or open the part you want. This is the real portal with sample data.</p>
             <div className="cinema">
-              <div className="player">
-                <video muted playsInline preload="none" poster="/site/v-student-d.webp" data-id="student" aria-label="Demo video: Add a student" />
+              <div className="player wide">
+                <video playsInline preload="none" poster="/site/v-full.webp" data-id="full" aria-label="Demo video: The full demo" />
                 <button type="button" className="bigplay" aria-label="Play the video"><Play /></button>
               </div>
               <ul>{VIDEOS.map((v, i) => (
@@ -118,7 +118,7 @@ export default function Home() {
               <h2>One price, every feature</h2>
               <p className="lead">There are no locked features. You pay by the number of students, so a small academy pays less than a big one.</p>
               <ul className="ticks"><li>Everything you see on this page</li><li>Logins for all your teachers and students</li><li>Help to start and to bring your student list</li><li>Support on WhatsApp</li></ul>
-              <a className="file" href={PDF} download="Academy-Dost.pdf"><b>Download the PDF</b> Two pages about the product, to read later or send to your partner</a>
+              <a className="file" href={PDF} download="Academy-Dost-Pitch.pdf"><b>Download the pitch (PDF)</b> What it is, how it works and how to start, to read later or send to your partner</a>
             </div>
             <form id="ask-price" data-wa={INSTITUTE.whatsapp}>
               <fieldset><legend>How many students do you have?</legend>
@@ -173,7 +173,7 @@ export default function Home() {
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src="/site/skilltek-dark.svg" alt="SkillTek" width={3060} height={492} />theskilltek.com
           </a>
-          <a href={PDF} download="Academy-Dost.pdf">Download the PDF</a><a href="/login">Login</a><p>© Academy Dost</p>
+          <a href={PDF} download="Academy-Dost-Pitch.pdf">Download the pitch</a><a href="/login">Login</a><p>© Academy Dost</p>
         </div>
       </footer>
       <nav className="dock" aria-label="Quick contact"><a className="btn" href="#demo">Free demo</a><a className="btn dark" href={chat("Assalam o alaikum. I want to know about Academy Dost.")}>WhatsApp</a></nav>
