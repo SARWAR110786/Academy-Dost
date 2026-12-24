@@ -26,7 +26,7 @@ Each institute has a code of 2 to 4 letters, the first part of its roll numbers 
 
 ## Backup and error alerts
 
-Every night a timer on the hosting calls `/api/backup`. It writes all tables to `~/academydost-backups` on the hosting account (30 files are kept). `prisma/restore-backup.ts` puts a file back into an empty database. The database role `academydost_backup` can only read; its password is made from `AUTH_SECRET` (see `src/lib/backup.ts`), so a new `AUTH_SECRET` needs a new password for that role.
+Every night a timer on the hosting calls `/api/backup`. It writes all tables to the folder `academydost-backups`, next to `public_html` of this website on the hosting (30 files are kept). `prisma/restore-backup.ts` puts a file back into an empty database. The database role `academydost_backup` can only read; its password is made from `AUTH_SECRET` (see `src/lib/backup.ts`), so a new `AUTH_SECRET` needs a new password for that role.
 
 Server errors go to Sentry without personal data (`src/lib/report-error.ts`).
 
