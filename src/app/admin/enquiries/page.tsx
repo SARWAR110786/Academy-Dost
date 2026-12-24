@@ -106,7 +106,7 @@ function DownloadButtons({ type }: { type: "admission" | "service" }) {
 }
 
 export default async function AdmissionsPage() {
-  const all = await getData();
+  const [all, institute] = await Promise.all([getData(), prisma.institute.findFirst({ select: { slug: true } })]);
   const admissions = all.filter((e) => !e.service);
   const services = all.filter((e) => e.service);
   const count = (s: keyof typeof STATUS) => admissions.filter((e) => e.status === s).length;
@@ -117,6 +117,7 @@ export default async function AdmissionsPage() {
         title="Admissions"
         subtitle={`${admissions.length} admission form${admissions.length === 1 ? "" : "s"} from the website`}
       />
+      {institute && <p className="mb-5 text-base text-slate-700">Your admission form: <a href={`/i/${institute.slug}/admissions`} target="_blank" rel="noopener" className="break-all font-semibold text-brand-600 underline underline-offset-4">/i/{institute.slug}/admissions</a>. Share this link with new students.</p>}
 
       <div className="mb-5 grid grid-cols-2 xl:grid-cols-4">
         <StatCard label="New" value={count("NEW")} hint="Not contacted yet" tone="amber" />
@@ -128,7 +129,7 @@ export default async function AdmissionsPage() {
       <Card className="mb-5">
         <CardHeader
           title="Admission forms"
-          subtitle="Students who applied on the website"
+          subtitle="Students who filled in your form"
           action={<DownloadButtons type="admission" />}
         />
         <Table head={["Name", "Contact", "Program", "Message", "Received", "Status", "Actions"]} side={-1}>

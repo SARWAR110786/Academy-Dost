@@ -38,11 +38,6 @@ export default function manifest(): MetadataRoute.Manifest {
         short_name: "Portal",
         url: "/login",
       },
-      {
-        name: "Admissions",
-        short_name: "Admissions",
-        url: "/admissions",
-      },
     ],
   };
 }

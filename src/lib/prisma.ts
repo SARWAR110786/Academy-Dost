@@ -1,19 +1,50 @@
-import { PrismaClient } from "@/generated/prisma/client";
-import { PrismaPg } from "@prisma/adapter-pg";
+import { AsyncLocalStorage } from "node:async_hooks";
+import { connection } from "next/server";
+import type { Prisma } from "@/generated/prisma/client";
+import { getSession } from "@/lib/auth";
+import { db } from "@/lib/db";
 
-const globalForPrisma = globalThis as unknown as {
-  prisma?: InstanceType<typeof PrismaClient>;
-};
+const chosen = new AsyncLocalStorage<string>();
 
-function createClient() {
-  const adapter = new PrismaPg({
-    connectionString: process.env.DATABASE_URL as string,
-  });
-  return new PrismaClient({ adapter });
+/** Runs `work` for one institute. For public pages, where nobody is signed in. */
+export function asInstitute<T>(instituteId: string, work: () => Promise<T>): Promise<T> {
+  return chosen.run(instituteId, work);
 }
 
-export const prisma = globalForPrisma.prisma ?? createClient();
+/** The institute of this request. Without one nothing is read or written. */
+export async function currentInstituteId(): Promise<string> {
+  const id = chosen.getStore() ?? (await getSession())?.instituteId;
+  if (!id) throw new Error("No institute for this request");
+  // Rows are read when somebody opens the page, never while Next.js prepares pages ahead.
+  await connection();
+  return id;
+}
 
-if (process.env.NODE_ENV !== "production") {
-  globalForPrisma.prisma = prisma;
+/**
+ * The database as one institute sees it. Every query first tells PostgreSQL which institute is asking, for that query
+ * only, and row level security does the rest. A forgotten filter can therefore never show another institute's data.
+ */
+export const prisma = db.$extends({
+  query: {
+    async $allOperations({ args, query }) {
+      const id = await currentInstituteId();
+      const [, result] = await db.$transaction([
+        db.$queryRaw`select set_config('app.institute_id', ${id}, true)`,
+        query(args) as Prisma.PrismaPromise<unknown>,
+      ]);
+      return result;
+    },
+  },
+  // Same types as before. For several writes together use inTransaction, which also names the institute.
+}) as unknown as Omit<typeof db, "$transaction">;
+
+/** Several writes that succeed or fail together, in order. */
+export async function inTransaction<T>(steps: (tx: Prisma.TransactionClient) => Prisma.PrismaPromise<T>[]): Promise<T[]> {
+  const id = await currentInstituteId();
+  return db.$transaction(async (tx) => {
+    await tx.$queryRaw`select set_config('app.institute_id', ${id}, true)`;
+    const done: T[] = [];
+    for (const step of steps(tx)) done.push(await step);
+    return done;
+  }, { timeout: 30_000 });
 }

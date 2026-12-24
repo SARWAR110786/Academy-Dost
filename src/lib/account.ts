@@ -1,0 +1,36 @@
+import { connection } from "next/server";
+import { db } from "@/lib/db";
+import type { Role } from "@/lib/session";
+
+type Account = {
+  id: string; name: string; email: string; password: string; role: Role; status: "ACTIVE" | "INACTIVE";
+  instituteId: string; instituteStatus: "TRIAL" | "ACTIVE" | "SUSPENDED";
+};
+
+/**
+ * Finds one account before we know its institute. PostgreSQL shows exactly the row that is asked for
+ * (see the policies "sign_in" in the migration) and nothing else.
+ */
+async function find(setting: "app.login_email" | "app.login_id", value: string): Promise<Account | null> {
+  const [, rows] = await db.$transaction([
+    db.$queryRaw`select set_config(${setting}, ${value}, true)`,
+    db.$queryRaw<Account[]>`
+      select u.id, u.name, u.email, u.password, u.role::text as role, u.status::text as status,
+             u."instituteId", i.status::text as "instituteStatus"
+      from "User" u join "Institute" i on i.id = u."instituteId" limit 2`,
+  ]);
+  return rows.length === 1 ? rows[0] : null;
+}
+
+export const accountByEmail = (email: string) => find("app.login_email", email);
+export const accountById = (id: string) => find("app.login_id", id);
+
+/** The public pages of an institute (admission form, student check) are found by the name in the address. */
+export async function instituteBySlug(slug: string): Promise<{ id: string; name: string } | null> {
+  await connection();
+  const [, rows] = await db.$transaction([
+    db.$queryRaw`select set_config('app.institute_slug', ${slug}, true)`,
+    db.$queryRaw<{ id: string; name: string; status: string }[]>`select id, name, status::text as status from "Institute" limit 2`,
+  ]);
+  return rows.length === 1 && rows[0].status !== "SUSPENDED" ? { id: rows[0].id, name: rows[0].name } : null;
+}

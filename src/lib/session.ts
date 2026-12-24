@@ -9,6 +9,7 @@ export type SessionUser = {
   name: string;
   email: string;
   role: Role;
+  instituteId: string;
 };
 
 function getSecret() {
@@ -44,6 +45,7 @@ export async function verifySession(
       name: String(payload.name),
       email: String(payload.email),
       role: payload.role as Role,
+      instituteId: String(payload.instituteId),
     };
   } catch {
     return null;

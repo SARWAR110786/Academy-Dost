@@ -68,10 +68,71 @@ enum AssessmentMarkStatus {
   NOT_SUBMITTED
 }
 
+enum InstituteStatus {
+  TRIAL
+  ACTIVE
+  SUSPENDED
+}
+
+// ------------------------- INSTITUTES (the customers) -------------------------
+// Each institute is one customer. Every other table has an instituteId, which PostgreSQL
+// fills in by itself, and row level security shows a request only the rows of its own institute.
+// The rules are in prisma/migrations; src/lib/prisma.ts says which institute is asking.
+
+model Institute {
+  id           String          @id @default(cuid())
+  name         String
+  slug         String          @unique
+  city         String?
+  phone        String?
+  status       InstituteStatus @default(TRIAL)
+  trialEndsAt  DateTime?
+  planId       String?
+  studentLimit Int?
+  createdAt    DateTime        @default(now())
+  updatedAt    DateTime        @updatedAt
+
+  plan     Plan?              @relation(fields: [planId], references: [id], onDelete: SetNull)
+  payments InstitutePayment[]
+
+  @@index([status])
+}
+
+// What an institute can buy. maxStudents empty means no limit; monthlyPrice empty means "ask us".
+model Plan {
+  id           String   @id @default(cuid())
+  name         String   @unique
+  maxStudents  Int?
+  monthlyPrice Float?
+  active       Boolean  @default(true)
+  position     Int      @default(0)
+  createdAt    DateTime @default(now())
+
+  institutes Institute[]
+}
+
+// What an institute pays to Academy Dost. The fees of students are in Challan.
+model InstitutePayment {
+  id          String    @id @default(cuid())
+  instituteId String
+  amount      Float
+  periodStart DateTime
+  periodEnd   DateTime
+  paidAt      DateTime?
+  method      String?
+  notes       String?
+  createdAt   DateTime  @default(now())
+
+  institute Institute @relation(fields: [instituteId], references: [id], onDelete: Cascade)
+
+  @@index([instituteId, periodStart])
+}
+
 // ------------------------- CORE USERS -------------------------
 
 model User {
   id        String     @id @default(cuid())
+  instituteId String @default(dbgenerated("current_setting('app.institute_id'::text, true)"))
   name      String
   email     String     @unique
   password  String
@@ -86,14 +147,17 @@ model User {
   student Student?
   notices Notice[] @relation("NoticeCreatedBy")
   markedAttendance Attendance[] @relation("AttendanceMarkedBy")
+
+  @@unique([instituteId, id])
 }
 
 // ------------------------- ACADEMICS -------------------------
 
 model Course {
   id             String   @id @default(cuid())
+  instituteId String @default(dbgenerated("current_setting('app.institute_id'::text, true)"))
   title          String
-  code           String?  @unique
+  code           String?
   description    String?
   durationMonths Int      @default(3)
   startDate      DateTime?
@@ -109,10 +173,14 @@ model Course {
   quizzes       Quiz[]
   assignments   Assignment[]
   assessments   Assessment[]
+
+  @@unique([instituteId, code])
+  @@unique([instituteId, id])
 }
 
 model Teacher {
   id          String    @id @default(cuid())
+  instituteId String @default(dbgenerated("current_setting('app.institute_id'::text, true)"))
   userId      String    @unique
   cnic        String?
   joiningDate DateTime?
@@ -124,12 +192,15 @@ model Teacher {
   bankQuestions QuizBankQuestion[]
   quizzes       Quiz[]
   assignments   Assignment[]
+
+  @@unique([instituteId, id])
 }
 
 model Student {
   id            String     @id @default(cuid())
+  instituteId String @default(dbgenerated("current_setting('app.institute_id'::text, true)"))
   userId        String     @unique
-  admissionNo   String     @unique
+  admissionNo   String
   cnic          String?
   dateOfBirth   DateTime?
   gender        String?
@@ -148,11 +219,15 @@ model Student {
   quizAttempts QuizAttempt[]
   assignmentSubmissions AssignmentSubmission[]
   assessmentMarks       AssessmentMark[]
+
+  @@unique([instituteId, admissionNo])
+  @@unique([instituteId, id])
 }
 
 model Challan {
   id            String        @id @default(cuid())
-  challanNo     String        @unique
+  instituteId String @default(dbgenerated("current_setting('app.institute_id'::text, true)"))
+  challanNo     String
   studentId     String
   title         String
   feeMonth      Int?
@@ -174,12 +249,14 @@ model Challan {
   @@index([studentId])
   @@index([status])
   @@index([dueDate])
+  @@unique([instituteId, challanNo])
 }
 
 // One outgoing payment of the institute (rent, salaries, bills, ...).
 // Used with paid challans to build the monthly finance report.
 model Expense {
   id            String   @id @default(cuid())
+  instituteId String @default(dbgenerated("current_setting('app.institute_id'::text, true)"))
   title         String
   category      String
   amount        Float
@@ -191,10 +268,12 @@ model Expense {
 
   @@index([date])
   @@index([category])
+  @@index([instituteId])
 }
 
 model Attendance {
   id         String           @id @default(cuid())
+  instituteId String @default(dbgenerated("current_setting('app.institute_id'::text, true)"))
   studentId  String
   date       DateTime
   status     AttendanceStatus
@@ -207,12 +286,14 @@ model Attendance {
 
   @@unique([studentId, date])
   @@index([date])
+  @@index([instituteId])
 }
 
 // ------------------------- CONTENT -------------------------
 
 model Notice {
   id          String       @id @default(cuid())
+  instituteId String @default(dbgenerated("current_setting('app.institute_id'::text, true)"))
   title       String
   body        String
   target      NoticeTarget @default(ALL)
@@ -221,12 +302,15 @@ model Notice {
   createdAt   DateTime     @default(now())
 
   createdBy User? @relation("NoticeCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
+
+  @@index([instituteId])
 }
 
 // Student success stories shown on /testimonials. Videos live on YouTube;
 // only the video ID is stored here.
 model Testimonial {
   id        String   @id @default(cuid())
+  instituteId String @default(dbgenerated("current_setting('app.institute_id'::text, true)"))
   name      String
   role      String?
   quote     String?
@@ -236,10 +320,12 @@ model Testimonial {
   createdAt DateTime @default(now())
 
   @@index([published, featured, createdAt])
+  @@index([instituteId])
 }
 
 model Enquiry {
   id        String        @id @default(cuid())
+  instituteId String @default(dbgenerated("current_setting('app.institute_id'::text, true)"))
   name      String
   email     String?
   phone     String?
@@ -250,12 +336,15 @@ model Enquiry {
   createdAt DateTime      @default(now())
 
   course Course? @relation(fields: [courseId], references: [id], onDelete: SetNull)
+
+  @@index([instituteId])
 }
 
 // ------------------------- QUIZZES -------------------------
 
 model QuizBankQuestion {
   id            String   @id @default(cuid())
+  instituteId String @default(dbgenerated("current_setting('app.institute_id'::text, true)"))
   teacherId     String
   courseId      String?
   text          String
@@ -273,10 +362,12 @@ model QuizBankQuestion {
 
   @@index([teacherId])
   @@index([courseId])
+  @@unique([instituteId, id])
 }
 
 model Quiz {
   id              String     @id @default(cuid())
+  instituteId String @default(dbgenerated("current_setting('app.institute_id'::text, true)"))
   title           String
   description     String?
   courseId        String
@@ -294,10 +385,12 @@ model Quiz {
 
   @@index([courseId])
   @@index([teacherId])
+  @@unique([instituteId, id])
 }
 
 model QuizQuestion {
   id         String @id @default(cuid())
+  instituteId String @default(dbgenerated("current_setting('app.institute_id'::text, true)"))
   quizId     String
   questionId String
   order      Int    @default(0)
@@ -306,10 +399,12 @@ model QuizQuestion {
   question QuizBankQuestion @relation(fields: [questionId], references: [id], onDelete: Cascade)
 
   @@unique([quizId, questionId])
+  @@index([instituteId])
 }
 
 model QuizAttempt {
   id          String   @id @default(cuid())
+  instituteId String @default(dbgenerated("current_setting('app.institute_id'::text, true)"))
   quizId      String
   studentId   String
   score       Int      @default(0)
@@ -322,12 +417,14 @@ model QuizAttempt {
   student Student @relation(fields: [studentId], references: [id], onDelete: Cascade)
 
   @@unique([quizId, studentId])
+  @@index([instituteId])
 }
 
 // ----------------------- ASSIGNMENTS -----------------------
 
 model Assignment {
   id          String       @id @default(cuid())
+  instituteId String @default(dbgenerated("current_setting('app.institute_id'::text, true)"))
   title       String
   description String?
   courseId    String
@@ -345,10 +442,12 @@ model Assignment {
 
   @@index([courseId])
   @@index([teacherId])
+  @@unique([instituteId, id])
 }
 
 model AssignmentAttachment {
   id           String   @id @default(cuid())
+  instituteId String @default(dbgenerated("current_setting('app.institute_id'::text, true)"))
   assignmentId String
   fileName     String
   mimeType     String
@@ -359,10 +458,12 @@ model AssignmentAttachment {
   assignment Assignment @relation(fields: [assignmentId], references: [id], onDelete: Cascade)
 
   @@index([assignmentId])
+  @@index([instituteId])
 }
 
 model AssignmentSubmission {
   id            String   @id @default(cuid())
+  instituteId String @default(dbgenerated("current_setting('app.institute_id'::text, true)"))
   assignmentId  String
   studentId     String
   note          String?
@@ -374,10 +475,12 @@ model AssignmentSubmission {
   files      AssignmentFile[]
 
   @@unique([assignmentId, studentId])
+  @@unique([instituteId, id])
 }
 
 model AssignmentFile {
   id           String   @id @default(cuid())
+  instituteId String @default(dbgenerated("current_setting('app.institute_id'::text, true)"))
   submissionId String
   fileName     String
   mimeType     String
@@ -388,6 +491,7 @@ model AssignmentFile {
   submission AssignmentSubmission @relation(fields: [submissionId], references: [id], onDelete: Cascade)
 
   @@index([submissionId])
+  @@index([instituteId])
 }
 
 // ----------------------- ASSESSMENTS (offline) -----------------------
@@ -395,6 +499,7 @@ model AssignmentFile {
 // teacher enters the marks; students only view them.
 model Assessment {
   id          String   @id @default(cuid())
+  instituteId String @default(dbgenerated("current_setting('app.institute_id'::text, true)"))
   title       String
   type        String
   description String?
@@ -410,10 +515,12 @@ model Assessment {
 
   @@index([courseId])
   @@index([date])
+  @@unique([instituteId, id])
 }
 
 model AssessmentMark {
   id           String               @id @default(cuid())
+  instituteId String @default(dbgenerated("current_setting('app.institute_id'::text, true)"))
   assessmentId String
   studentId    String
   status       AssessmentMarkStatus @default(MARKED)
@@ -427,13 +534,14 @@ model AssessmentMark {
 
   @@unique([assessmentId, studentId])
   @@index([studentId])
+  @@index([instituteId])
 }
 
-// ------------------------- TOP STUDENTS (singleton) -------------------------
+// ------------------------- TOP STUDENTS (one row per institute) -------------------------
 // The top students shown on the public website. Only one month is live at a
 // time: publishing a new month overwrites this row.
 model TopStudentsPublication {
-  id          String   @id @default("current")
+  instituteId String @id @default(dbgenerated("current_setting('app.institute_id'::text, true)"))
   month       Int
   year        Int
   students    Json
@@ -441,10 +549,10 @@ model TopStudentsPublication {
   updatedAt   DateTime @updatedAt
 }
 
-// ------------------------- SETTINGS (singleton) -------------------------
+// ------------------------- SETTINGS (one row per institute) -------------------------
 
 model Setting {
-  id            String   @id @default("singleton")
+  instituteId String @id @default(dbgenerated("current_setting('app.institute_id'::text, true)"))
   instituteName String   @default("My Institute")
   tagline       String   @default("Empowering Skills, Shaping Futures")
   email         String   @default("")
@@ -468,6 +576,7 @@ model Setting {
 // purpose: the record must stay when an account or an item is deleted.
 model ActivityLog {
   id        String   @id @default(cuid())
+  instituteId String @default(dbgenerated("current_setting('app.institute_id'::text, true)"))
   createdAt DateTime @default(now())
   userId    String
   userName  String
@@ -481,4 +590,5 @@ model ActivityLog {
 
   @@index([createdAt])
   @@index([area, createdAt])
+  @@index([instituteId])
 }

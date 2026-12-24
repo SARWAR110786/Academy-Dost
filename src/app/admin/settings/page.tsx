@@ -15,7 +15,7 @@ import { ChangePasswordForm } from "./ChangePasswordForm";
 
 async function getSettings() {
   await connection();
-  return prisma.setting.findUnique({ where: { id: "singleton" } });
+  return prisma.setting.findFirst();
 }
 
 export default async function SettingsPage() {

@@ -35,7 +35,7 @@ export type VerifiedStudent = {
 export async function findStudentByRoll(
   rollNo: string,
 ): Promise<VerifiedStudent | null> {
-  const student = await prisma.student.findUnique({
+  const student = await prisma.student.findFirst({
     where: { admissionNo: rollNo },
     select: {
       admissionNo: true,

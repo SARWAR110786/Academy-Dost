@@ -6,7 +6,8 @@ import { recorded, teacherAdded, teacherChanged, teacherDeleted } from "@/lib/ac
 import bcrypt from "bcryptjs";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { prisma } from "@/lib/prisma";
+import { accountByEmail } from "@/lib/account";
+import { inTransaction, prisma } from "@/lib/prisma";
 import { requireUser } from "@/lib/guard";
 import { normalizeCnic, normalizePhone } from "@/lib/validation";
 
@@ -90,9 +91,7 @@ async function createTeacher__impl(formData: FormData) {
     redirect("/admin/teachers?error=course");
   }
 
-  const exists = await prisma.user.findUnique({
-    where: { email: input.email },
-  });
+  const exists = await accountByEmail(input.email);
   if (exists) {
     redirect("/admin/teachers?error=email");
   }
@@ -167,9 +166,7 @@ async function updateTeacher__impl(formData: FormData) {
     redirect(`/admin/teachers?edit=${teacherId}&error=course`);
   }
 
-  const exists = await prisma.user.findUnique({
-    where: { email: input.email },
-  });
+  const exists = await accountByEmail(input.email);
   if (exists && exists.id !== teacher.userId) {
     redirect(`/admin/teachers?edit=${teacherId}&error=email`);
   }
@@ -180,8 +177,8 @@ async function updateTeacher__impl(formData: FormData) {
 
   // All-or-nothing, so a failure can't leave the teacher half-updated or
   // their courses unassigned.
-  await prisma.$transaction([
-    prisma.user.update({
+  await inTransaction<unknown>((tx) => [
+    tx.user.update({
       where: { id: teacher.userId },
       data: {
         name: input.name,
@@ -190,15 +187,15 @@ async function updateTeacher__impl(formData: FormData) {
         ...(password ? { password } : {}),
       },
     }),
-    prisma.teacher.update({
+    tx.teacher.update({
       where: { id: teacherId },
       data: { cnic: normalizeCnic(input.cnic) },
     }),
-    prisma.course.updateMany({
+    tx.course.updateMany({
       where: { teacherId, id: { notIn: input.courseIds } },
       data: { teacherId: null },
     }),
-    prisma.course.updateMany({
+    tx.course.updateMany({
       where: { id: { in: input.courseIds } },
       data: { teacherId },
     }),

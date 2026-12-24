@@ -1,7 +1,6 @@
-import Link from "next/link";
+import { notFound } from "next/navigation";
 import { headers } from "next/headers";
 import { connection } from "next/server";
-import { PageHero } from "@/components/page-hero";
 import { Reveal } from "@/components/reveal";
 import {
   findStudentByRoll,
@@ -10,6 +9,8 @@ import {
   type VerifiedStudent,
   type VerifyStatus,
 } from "@/lib/certificate";
+import { instituteBySlug } from "@/lib/account";
+import { asInstitute } from "@/lib/prisma";
 import { rateLimit } from "@/lib/rate-limit";
 
 export const metadata = { title: "Check a student or certificate | Academy Dost", robots: { index: false } };
@@ -25,7 +26,7 @@ type Result =
   | { kind: "notfound"; roll: string }
   | { kind: "found"; student: VerifiedStudent };
 
-async function lookup(rawRoll: string | undefined): Promise<Result> {
+async function lookup(instituteId: string, rawRoll: string | undefined): Promise<Result> {
   if (rawRoll === undefined || rawRoll.trim() === "") return { kind: "idle" };
   await connection();
 
@@ -41,7 +42,7 @@ async function lookup(rawRoll: string | undefined): Promise<Result> {
   if (!rateLimit(`verify:${ip}`, 20, 10 * 60_000).ok) return { kind: "limited" };
 
   try {
-    const student = await findStudentByRoll(roll);
+    const student = await asInstitute(instituteId, () => findStudentByRoll(roll));
     return student ? { kind: "found", student } : { kind: "notfound", roll };
   } catch (error) {
     console.error("[verify] lookup failed:", error);
@@ -80,12 +81,16 @@ const STATUS_UI: Record<
 };
 
 export default async function VerifyPage({
+  params,
   searchParams,
 }: {
+  params: Promise<{ institute: string }>;
   searchParams: Promise<{ roll?: string }>;
 }) {
   const sp = await searchParams;
-  const result = await lookup(typeof sp.roll === "string" ? sp.roll : undefined);
+  const institute = await instituteBySlug((await params).institute);
+  if (!institute) notFound();
+  const result = await lookup(institute.id, typeof sp.roll === "string" ? sp.roll : undefined);
   const defaultRoll =
     result.kind === "found"
       ? result.student.rollNo
@@ -95,18 +100,19 @@ export default async function VerifyPage({
 
   return (
     <div>
-      <PageHero
-        eyebrow="Verification"
-        title="Verify status"
-        subtitle="Enter a roll number to check a student or a certificate."
-      />
+      <section className="sky-band on-dark text-white">
+        <div className="mx-auto max-w-[1280px] px-5 py-12 sm:px-8 lg:py-16">
+          <h1 className="text-[clamp(38px,5vw,68px)] leading-[1.02]">Check a student</h1>
+          <p className="mt-4 max-w-2xl text-xl leading-relaxed">Write the roll number to check a student or a certificate.</p>
+        </div>
+      </section>
 
       <section className="mx-auto max-w-[1280px] px-5 sm:px-8 py-14 lg:py-20"><div className="max-w-3xl">
         <Reveal>
           <div>
             {/* GET form: works without JavaScript and gives a shareable link
                 (e.g. for a QR code printed on the certificate). */}
-            <form action="/verify" method="get" className="flex flex-col gap-3 sm:flex-row">
+            <form method="get" className="flex flex-col gap-3 sm:flex-row">
               <label htmlFor="roll" className="sr-only">
                 Roll number
               </label>
@@ -123,7 +129,7 @@ export default async function VerifyPage({
               />
               <button
                 type="submit"
-                className="inline-flex cursor-pointer items-center justify-center min-h-16 rounded-full bg-gradient-to-b from-brand-500 to-brand-700 px-10 text-lg font-semibold text-white transition hover:bg-brand-700 active:scale-[0.98]"
+                className="inline-flex cursor-pointer items-center justify-center min-h-16 rounded-full bg-brand-600 px-10 text-lg font-semibold text-white transition hover:bg-brand-700 active:scale-[0.98]"
               >
                 Check status
               </button>
@@ -136,16 +142,9 @@ export default async function VerifyPage({
 
           {result.kind === "notfound" && (
             <Notice tone="rose" title="No student found">
-              No Academy Dost student has the roll number{" "}
+              No student has the roll number{" "}
               <span className="font-mono font-semibold text-slate-900">{result.roll}</span>.
-              Check it and try again, or{" "}
-              <Link
-                href="/admissions#contact"
-                className="font-medium text-brand-600 underline-offset-4 hover:underline"
-              >
-                contact us
-              </Link>
-              .
+              Check it and try again.
             </Notice>
           )}
 

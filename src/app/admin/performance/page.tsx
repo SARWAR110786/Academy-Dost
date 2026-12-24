@@ -107,7 +107,7 @@ export default async function PerformancePage({
 
   const [rows, live, courseList] = await Promise.all([
     monthlyPerformance(year, month),
-    prisma.topStudentsPublication.findUnique({ where: { id: "current" } }),
+    prisma.topStudentsPublication.findFirst(),
     prisma.course.findMany({ orderBy: { title: "asc" }, select: { id: true, title: true } }),
   ]);
   const course = courseList.some((c) => c.id === sp.course) ? (sp.course as string) : "";

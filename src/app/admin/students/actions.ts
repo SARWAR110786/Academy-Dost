@@ -6,7 +6,8 @@ import { recorded, studentAdded, studentChanged, studentDeleted, studentsImporte
 import bcrypt from "bcryptjs";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { prisma } from "@/lib/prisma";
+import { accountByEmail } from "@/lib/account";
+import { inTransaction, prisma } from "@/lib/prisma";
 import { requireUser } from "@/lib/guard";
 import {
   formatRollNo,
@@ -160,7 +161,7 @@ async function createStudent__impl(formData: FormData) {
     redirect("/admin/students?error=course");
   }
 
-  const exists = await prisma.user.findUnique({ where: { email: input.email } });
+  const exists = await accountByEmail(input.email);
   if (exists) {
     redirect("/admin/students?error=email");
   }
@@ -198,10 +199,7 @@ async function createStudent__impl(formData: FormData) {
       break;
     } catch (error) {
       if (!isUniqueViolation(error) || attempt === 5) throw error;
-      const emailTaken = await prisma.user.findUnique({
-        where: { email: input.email },
-        select: { id: true },
-      });
+      const emailTaken = await accountByEmail(input.email);
       if (emailTaken) redirect("/admin/students?error=email");
     }
   }
@@ -265,7 +263,7 @@ async function updateStudent__impl(formData: FormData) {
     redirect(`/admin/students?error=course&edit=${id}`);
   }
 
-  const exists = await prisma.user.findUnique({ where: { email: input.email } });
+  const exists = await accountByEmail(input.email);
   if (exists && exists.id !== student.userId) {
     redirect(`/admin/students?error=email&edit=${id}`);
   }
@@ -287,9 +285,9 @@ async function updateStudent__impl(formData: FormData) {
     try {
       // User + Student are saved together: either both change or neither,
       // so a failure can't leave a half-updated student.
-      await prisma.$transaction([
-        prisma.user.update({ where: { id: student.userId }, data: userData }),
-        prisma.student.update({
+      await inTransaction<unknown>((tx) => [
+        tx.user.update({ where: { id: student.userId }, data: userData }),
+        tx.student.update({
           where: { id },
           data: {
             ...(newRollNo ? { admissionNo: newRollNo } : {}),
@@ -308,10 +306,7 @@ async function updateStudent__impl(formData: FormData) {
       break;
     } catch (error) {
       if (!isUniqueViolation(error) || attempt === 5) throw error;
-      const emailTaken = await prisma.user.findUnique({
-        where: { email: input.email },
-        select: { id: true },
-      });
+      const emailTaken = await accountByEmail(input.email);
       if (emailTaken && emailTaken.id !== student.userId) {
         redirect(`/admin/students?error=email&edit=${id}`);
       }

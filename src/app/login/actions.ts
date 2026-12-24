@@ -3,7 +3,7 @@
 import bcrypt from "bcryptjs";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
-import { prisma } from "@/lib/prisma";
+import { accountByEmail } from "@/lib/account";
 import { SESSION_COOKIE, signSession, homeForRole } from "@/lib/auth";
 
 export type LoginState = { error?: string; redirectTo?: string };
@@ -42,7 +42,7 @@ async function doLogin(formData: FormData): Promise<LoginState> {
     return { error: "Invalid email or password." };
   }
 
-  const user = await prisma.user.findUnique({ where: { email } });
+  const user = await accountByEmail(email);
   if (!user || user.status !== "ACTIVE") {
     return { error: "Invalid email or password." };
   }
@@ -52,11 +52,16 @@ async function doLogin(formData: FormData): Promise<LoginState> {
     return { error: "Invalid email or password." };
   }
 
+  if (user.instituteStatus === "SUSPENDED") {
+    return { error: "This institute's account is paused. Please ask your office to contact Academy Dost." };
+  }
+
   const token = await signSession({
     id: user.id,
     name: user.name,
     email: user.email,
     role: user.role,
+    instituteId: user.instituteId,
   });
 
   const cookieStore = await cookies();

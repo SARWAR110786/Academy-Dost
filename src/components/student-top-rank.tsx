@@ -21,7 +21,7 @@ export async function StudentTopRank({
   courseTitle: string | null;
 }) {
   if (!courseId) return null;
-  const live = await prisma.topStudentsPublication.findUnique({ where: { id: "current" } });
+  const live = await prisma.topStudentsPublication.findFirst();
   if (!live) return null;
 
   const courses = parsePublished(live.students, { month: live.month, year: live.year });

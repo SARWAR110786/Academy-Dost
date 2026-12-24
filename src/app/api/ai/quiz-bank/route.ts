@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { getSession } from "@/lib/auth";
-import { prisma } from "@/lib/prisma";
+import { inTransaction, prisma } from "@/lib/prisma";
 
 const Mcq = z.object({
   text: z.string().min(1),
@@ -51,9 +51,8 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "Not assigned to this course." }, { status: 403 });
   }
 
-  const created = await prisma.$transaction(
-    body.questions.map((q) =>
-      prisma.quizBankQuestion.create({
+  const created = await inTransaction<unknown>((tx) => body.questions.map((q) =>
+      tx.quizBankQuestion.create({
         data: {
           teacherId: teacher.id,
           courseId: body.courseId,
@@ -66,8 +65,7 @@ export async function POST(req: Request) {
           marks: 1,
         },
       }),
-    ),
-  );
+    ));
 
   return NextResponse.json({ count: created.length });
 }

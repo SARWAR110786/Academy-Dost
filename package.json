@@ -11,14 +11,11 @@
     "start": "next start",
     "typecheck": "prisma generate && tsc --noEmit",
     "postinstall": "prisma generate",
-    "vercel-build": "prisma generate && prisma migrate deploy && next build",
     "db:generate": "prisma generate",
     "db:migrate": "prisma migrate dev",
     "db:deploy": "prisma migrate deploy",
-    "db:seed": "prisma db seed",
-    "db:studio": "prisma studio",
-    "db:renumber": "tsx prisma/renumber-rolls-safe.ts",
-    "db:rollback-renumber": "tsx prisma/rollback-renumber.ts"
+    "institute:new": "tsx prisma/new-institute.ts",
+    "db:studio": "prisma studio"
   },
   "dependencies": {
     "@fontsource-variable/archivo": "^5.3.1",

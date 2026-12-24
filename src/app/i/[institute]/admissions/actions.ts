@@ -1,13 +1,24 @@
 "use server";
 
 import { headers } from "next/headers";
-import { prisma } from "@/lib/prisma";
+import { instituteBySlug } from "@/lib/account";
+import { asInstitute, prisma } from "@/lib/prisma";
 import { rateLimit } from "@/lib/rate-limit";
 import { normalizePhone } from "@/lib/validation";
 
 export type EnquiryState = { ok?: boolean; error?: string };
 
 export async function submitEnquiry(
+  slug: string,
+  prev: EnquiryState,
+  formData: FormData,
+): Promise<EnquiryState> {
+  const institute = await instituteBySlug(String(slug));
+  if (!institute) return { error: "This admission form is closed." };
+  return asInstitute(institute.id, () => save(prev, formData));
+}
+
+async function save(
   _prev: EnquiryState,
   formData: FormData,
 ): Promise<EnquiryState> {

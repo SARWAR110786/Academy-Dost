@@ -3,8 +3,7 @@
 import { useActionState, useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { motion } from "motion/react";
 import { Check, Loader2, Mail, Phone, UserRound } from "lucide-react";
-import { submitEnquiry, type EnquiryState } from "@/app/(institute)/admissions/actions";
-import { INSTITUTE } from "@/lib/institute";
+import { submitEnquiry, type EnquiryState } from "./actions";
 import { cn } from "@/lib/utils";
 import { normalizePhone } from "@/lib/validation";
 
@@ -26,8 +25,8 @@ const phoneProblem = (value: string) => (!value.trim() ? "Please write your phon
  * The admission form. Sending it saves the student in the portal (Admissions) and opens WhatsApp
  * with the same details written, so the office and the student can start talking at once.
  */
-export function EnquiryForm({ courses }: { courses: { id: string; title: string }[] }) {
-  const [state, formAction, pending] = useActionState<EnquiryState, FormData>(submitEnquiry, {});
+export function EnquiryForm({ institute, whatsapp, courses }: { institute: string; whatsapp: string; courses: { id: string; title: string }[] }) {
+  const [state, formAction, pending] = useActionState<EnquiryState, FormData>(submitEnquiry.bind(null, institute), {});
   const [course, setCourse] = useState("");
   const [phone, setPhone] = useState("");
   const [phoneError, setPhoneError] = useState<string | null>(null);
@@ -48,10 +47,12 @@ export function EnquiryForm({ courses }: { courses: { id: string; title: string 
     const data = new FormData(event.currentTarget), of = (name: string) => String(data.get(name) ?? "").trim();
     const title = courses.find((c) => c.id === course)?.title;
     const text = ["Assalam o Alaikum, I want to apply for admission.", "", `Name: ${of("name")}`, `Phone: ${of("phone")}`, `Email: ${of("email")}`, title ? `Course: ${title}` : undefined, of("message") ? `Message: ${of("message")}` : undefined].filter((l) => l !== undefined).join("\n");
-    const url = `${INSTITUTE.whatsapp}?text=${encodeURIComponent(text)}`;
-    setChat(url);
-    // Must open during the click itself, or the browser blocks it as a pop-up.
-    window.open(url, "_blank", "noopener");
+    if (whatsapp) {
+      const url = `${whatsapp}?text=${encodeURIComponent(text)}`;
+      setChat(url);
+      // Must open during the click itself, or the browser blocks it as a pop-up.
+      window.open(url, "_blank", "noopener");
+    }
     formAction(data);
   }
 
@@ -60,8 +61,8 @@ export function EnquiryForm({ courses }: { courses: { id: string; title: string 
       <div role="status" className="grid justify-items-center gap-4 py-10 text-center">
         <motion.span initial={{ scale: 0, rotate: -30 }} animate={{ scale: 1, rotate: 0 }} transition={{ type: "spring", stiffness: 220, damping: 14 }} className="grid h-24 w-24 place-items-center rounded-full bg-gradient-to-b from-brand-500 to-brand-700 text-white"><Check className="h-12 w-12" strokeWidth={3} aria-hidden="true" /></motion.span>
         <h3 className="mt-2 text-4xl text-slate-900">We have your form</h3>
-        <p className="max-w-md text-xl leading-relaxed text-slate-700">Press send in WhatsApp too, so we can reply to you there.</p>
-        <a href={chat} target="_blank" rel="noopener" className="mt-2 inline-flex min-h-14 items-center rounded-full bg-slate-900 px-8 text-lg font-semibold text-white transition-colors hover:bg-brand-700">Open WhatsApp again</a>
+        <p className="max-w-md text-xl leading-relaxed text-slate-700">{chat ? "Press send in WhatsApp too, so we can reply to you there." : "We will call you soon."}</p>
+        {chat && <a href={chat} target="_blank" rel="noopener" className="mt-2 inline-flex min-h-14 items-center rounded-full bg-slate-900 px-8 text-lg font-semibold text-white transition-colors hover:bg-brand-700">Open WhatsApp again</a>}
       </div>
     );
   }

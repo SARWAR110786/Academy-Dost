@@ -5,7 +5,7 @@ import { guard } from "@/lib/safe-action";
 import { recorded, attendanceSaved } from "@/lib/activity";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { prisma } from "@/lib/prisma";
+import { inTransaction, prisma } from "@/lib/prisma";
 import { getSession } from "@/lib/auth";
 import { parseDateInput, todayStart } from "@/lib/utils";
 
@@ -78,21 +78,19 @@ async function saveAttendance__impl(formData: FormData) {
   const eligibleSaves = toSave.filter((entry) => allowedIds.has(entry.studentId));
   const eligibleClears = toClear.filter((id) => allowedIds.has(id));
 
-  const operations = [
-    ...eligibleSaves.map(({ studentId, status }) =>
-      prisma.attendance.upsert({
-        where: { studentId_date: { studentId, date } },
-        create: { studentId, date, status, markedById: user.id },
-        update: { status, markedById: user.id },
-      }),
-    ),
-    ...(eligibleClears.length
-      ? [prisma.attendance.deleteMany({ where: { studentId: { in: eligibleClears }, date } })]
-      : []),
-  ];
-
-  if (operations.length) {
-    await prisma.$transaction(operations);
+  if (eligibleSaves.length || eligibleClears.length) {
+    await inTransaction<unknown>((tx) => [
+      ...eligibleSaves.map(({ studentId, status }) =>
+        tx.attendance.upsert({
+          where: { studentId_date: { studentId, date } },
+          create: { studentId, date, status, markedById: user.id },
+          update: { status, markedById: user.id },
+        }),
+      ),
+      ...(eligibleClears.length
+        ? [tx.attendance.deleteMany({ where: { studentId: { in: eligibleClears }, date } })]
+        : []),
+    ]);
   }
 
   revalidatePath("/admin/attendance");

@@ -5,7 +5,7 @@ import { guard } from "@/lib/safe-action";
 import { recorded, paperAdded, paperChanged, paperMarked, paperDeleted } from "@/lib/activity";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { prisma } from "@/lib/prisma";
+import { inTransaction, prisma } from "@/lib/prisma";
 import { getSession } from "@/lib/auth";
 import { parseDateInput } from "@/lib/utils";
 import { ASSESSMENT_TYPES, assessmentsPath, manageableCourses } from "@/lib/assessments";
@@ -153,15 +153,15 @@ async function saveAssessmentMarks__impl(formData: FormData) {
 
   if (invalid) redirect(`${base}/${id}?error=marks`);
 
-  await prisma.$transaction([
+  await inTransaction<unknown>((tx) => [
     ...upserts.map((u) =>
-      prisma.assessmentMark.upsert({
+      tx.assessmentMark.upsert({
         where: { assessmentId_studentId: { assessmentId: assessment.id, studentId: u.studentId } },
         create: { assessmentId: assessment.id, ...u },
         update: { status: u.status, marks: u.marks, remarks: u.remarks },
       }),
     ),
-    prisma.assessmentMark.deleteMany({
+    tx.assessmentMark.deleteMany({
       where: { assessmentId: assessment.id, studentId: { in: clear } },
     }),
   ]);

@@ -158,10 +158,7 @@ h3 {
     linear-gradient(180deg, #0a4fd0 0%, #0a5fe0 38%, #3f97f8 66%, #b9dbff 88%, #ffffff 100%);
 }
 .sky-band {
-  background:
-    radial-gradient(60% 120% at 0% 0%, rgb(74 178 255 / 0.6), transparent 60%),
-    radial-gradient(60% 140% at 100% 100%, rgb(5 24 84 / 0.95), transparent 70%),
-    linear-gradient(120deg, #0a5fe0, #0a49bd);
+  background: #084bb3;
 }
 .night {
   background:

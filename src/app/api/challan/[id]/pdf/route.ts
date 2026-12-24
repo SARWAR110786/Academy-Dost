@@ -71,7 +71,7 @@ export async function GET(
         },
       },
     }),
-    prisma.setting.findUnique({ where: { id: "singleton" } }),
+    prisma.setting.findFirst(),
   ]);
 
   if (!challan) return new NextResponse("Not found", { status: 404 });

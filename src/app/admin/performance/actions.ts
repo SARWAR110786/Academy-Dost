@@ -5,7 +5,7 @@ import { guard } from "@/lib/safe-action";
 import { recorded, topPublished, topRemoved } from "@/lib/activity";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { prisma } from "@/lib/prisma";
+import { currentInstituteId, prisma } from "@/lib/prisma";
 import { requireUser } from "@/lib/guard";
 import { readMonth, readYear } from "@/lib/finance";
 import {
@@ -24,7 +24,7 @@ function back(year: number, month: number | null, course: string, flag: string) 
 }
 
 async function currentCourses(): Promise<PublishedCourse[]> {
-  const live = await prisma.topStudentsPublication.findUnique({ where: { id: "current" } });
+  const live = await prisma.topStudentsPublication.findFirst();
   return live ? parsePublished(live.students, { month: live.month, year: live.year }) : [];
 }
 
@@ -34,9 +34,10 @@ async function save(courses: PublishedCourse[], month: number, year: number) {
     return;
   }
   const students = { courses };
+  const instituteId = await currentInstituteId();
   await prisma.topStudentsPublication.upsert({
-    where: { id: "current" },
-    create: { id: "current", month, year, students, publishedAt: new Date() },
+    where: { instituteId },
+    create: { instituteId, month, year, students, publishedAt: new Date() },
     update: { month, year, students, publishedAt: new Date() },
   });
 }
@@ -99,7 +100,7 @@ async function unpublishTopStudents__impl(formData: FormData) {
   const course = String(formData.get("course") ?? "");
 
   if (course) {
-    const live = await prisma.topStudentsPublication.findUnique({ where: { id: "current" } });
+    const live = await prisma.topStudentsPublication.findFirst();
     if (live) {
       const rest = parsePublished(live.students, { month: live.month, year: live.year }).filter(
         (c) => c.courseId !== course,

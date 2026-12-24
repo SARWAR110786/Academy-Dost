@@ -5,7 +5,7 @@ import { guard } from "@/lib/safe-action";
 import { recorded, workGraded, workGradedAll } from "@/lib/activity";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { prisma } from "@/lib/prisma";
+import { inTransaction, prisma } from "@/lib/prisma";
 import { requireUser, getTeacherProfile } from "@/lib/guard";
 
 async function gradeSubmission__impl(formData: FormData) {
@@ -79,14 +79,12 @@ async function gradeSubmissionsBulk__impl(formData: FormData) {
     const validIds = new Set(valid.map((v) => v.id));
     const safe = updates.filter((u) => validIds.has(u.id));
     if (safe.length > 0) {
-      await prisma.$transaction(
-        safe.map((u) =>
-          prisma.assignmentSubmission.update({
+      await inTransaction<unknown>((tx) => safe.map((u) =>
+          tx.assignmentSubmission.update({
             where: { id: u.id },
             data: { marksObtained: u.marksObtained },
           }),
-        ),
-      );
+        ));
     }
   }
 

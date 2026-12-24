@@ -5,7 +5,7 @@ import {
   type SessionUser,
   type Role,
 } from "@/lib/session";
-import { prisma } from "@/lib/prisma";
+import { accountById } from "@/lib/account";
 
 export { SESSION_COOKIE, signSession, verifySession, homeForRole } from "@/lib/session";
 export type { SessionUser, Role } from "@/lib/session";
@@ -26,14 +26,11 @@ export async function getSession(): Promise<SessionUser | null> {
   const session = await verifySession(token);
   if (!session) return null;
 
-  const user = await prisma.user.findUnique({
-    where: { id: session.id },
-    select: { id: true, name: true, email: true, role: true, status: true },
-  });
-  if (!user || user.status !== "ACTIVE" || user.role !== session.role) {
+  const user = await accountById(session.id);
+  if (!user || user.status !== "ACTIVE" || user.role !== session.role || user.instituteStatus === "SUSPENDED") {
     return null;
   }
-  return { id: user.id, name: user.name, email: user.email, role: user.role };
+  return { id: user.id, name: user.name, email: user.email, role: user.role, instituteId: user.instituteId };
 }
 
 export async function requireRole(role: Role): Promise<SessionUser> {

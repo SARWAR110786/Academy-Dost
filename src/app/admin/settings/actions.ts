@@ -5,7 +5,7 @@ import { guard } from "@/lib/safe-action";
 import { recorded, settingsChanged, passwordChanged } from "@/lib/activity";
 import bcrypt from "bcryptjs";
 import { revalidatePath } from "next/cache";
-import { prisma } from "@/lib/prisma";
+import { currentInstituteId, prisma } from "@/lib/prisma";
 import { requireUser } from "@/lib/guard";
 
 export type PasswordState = { error?: string; success?: string };
@@ -73,9 +73,10 @@ async function updateSettings__impl(formData: FormData) {
       String(formData.get("paymentInstructions") ?? "").trim() || null,
   };
 
+  const instituteId = await currentInstituteId();
   await prisma.setting.upsert({
-    where: { id: "singleton" },
-    create: { id: "singleton", ...data },
+    where: { instituteId },
+    create: { instituteId, ...data },
     update: data,
   });
 

@@ -1,7 +1,6 @@
-import Link from "next/link";
-import { connection } from "next/server";
-import { prisma } from "@/lib/prisma";
-import { INSTITUTE } from "@/lib/institute";
+import { notFound } from "next/navigation";
+import { instituteBySlug } from "@/lib/account";
+import { asInstitute, prisma } from "@/lib/prisma";
 import { EnquiryForm } from "./EnquiryForm";
 
 export const metadata = { title: "Admission form | Academy Dost", robots: { index: false } };
@@ -9,35 +8,33 @@ export const metadata = { title: "Admission form | Academy Dost", robots: { inde
 // Reads live data through connection(); allow this segment to block.
 export const instant = false;
 
-async function getCourses() {
-  try {
-    await connection();
-    return await prisma.course.findMany({
-      where: { active: true },
-      select: { id: true, title: true },
-      orderBy: { title: "asc" },
-    });
-  } catch {
-    return [];
-  }
+async function getData(slug: string) {
+  const institute = await instituteBySlug(slug);
+  if (!institute) notFound();
+  return asInstitute(institute.id, async () => ({
+    courses: await prisma.course.findMany({ where: { active: true }, select: { id: true, title: true }, orderBy: { title: "asc" } }),
+    phone: (await prisma.setting.findFirst({ select: { phone: true } }))?.phone ?? "",
+  }));
 }
 
 const NEXT = [
-  ["WhatsApp opens", "Your details are already written. Press send."],
+  ["You send the form", "The office of the institute gets it at once."],
   ["We reply", "We tell you about the course and the class time."],
   ["You start", "You get a roll number and a student login."],
 ];
 
-export default async function AdmissionsPage() {
-  const courses = await getCourses();
+export default async function AdmissionsPage({ params }: { params: Promise<{ institute: string }> }) {
+  const { institute } = await params;
+  const { courses, phone } = await getData(institute);
+  const digits = phone.replace(/\D/g, "").replace(/^0/, "92");
+  const whatsapp = digits.length === 12 ? `https://wa.me/${digits}` : "";
 
   return (
     <div>
       <section className="sky-band on-dark text-white">
         <div className="mx-auto max-w-[1280px] px-5 pb-44 pt-6 sm:px-8 lg:pb-56 lg:pt-8">
-          <nav aria-label="You are here" className="mb-8 lg:mb-12"><Link href="/" className="underline underline-offset-4">Home</Link> <span aria-hidden="true">/</span> Admission</nav>
           <h1 className="text-[clamp(40px,5.4vw,76px)] leading-[1.02]">Admission</h1>
-          <p className="mt-4 max-w-2xl text-xl leading-relaxed">Fill in the form and send it on WhatsApp. It takes one minute.</p>
+          <p className="mt-4 max-w-2xl text-xl leading-relaxed">Fill in the form. It takes one minute.</p>
         </div>
       </section>
 
@@ -45,7 +42,7 @@ export default async function AdmissionsPage() {
         <div className="grid overflow-hidden rounded-3xl bg-white shadow-[0_50px_100px_-40px_rgb(6_32_96/0.6)] ring-1 ring-slate-200 lg:grid-cols-[1.6fr_1fr]">
           <div id="apply" className="scroll-mt-28 p-5 sm:p-10 lg:p-12">
             <h2 id="apply-h" className="mb-7 text-[clamp(30px,3.2vw,42px)] text-slate-900">Your details</h2>
-            <div id="enquiry"><EnquiryForm courses={courses} /></div>
+            <div id="enquiry"><EnquiryForm institute={institute} whatsapp={whatsapp} courses={courses} /></div>
           </div>
           <aside id="contact" className="night on-dark scroll-mt-28 p-7 text-white sm:p-10 lg:p-12">
             <h2 className="text-3xl">What happens next</h2>
@@ -57,11 +54,8 @@ export default async function AdmissionsPage() {
                 </li>
               ))}
             </ol>
-            <h2 className="mt-12 text-3xl">Or talk to us</h2>
-            <address className="mt-4 grid gap-1.5 text-xl not-italic leading-relaxed">
-              <a href={INSTITUTE.whatsapp} className="self-start font-semibold underline decoration-2 underline-offset-4">{INSTITUTE.phone}</a>
-              <span></span>
-            </address>
+            {whatsapp && <><h2 className="mt-12 text-3xl">Or talk to us</h2>
+            <p className="mt-4 text-xl"><a href={whatsapp} className="font-semibold underline decoration-2 underline-offset-4">{phone}</a></p></>}
           </aside>
         </div>
       </section>

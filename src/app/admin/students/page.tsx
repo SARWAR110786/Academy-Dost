@@ -57,7 +57,7 @@ async function getData(courseId?: string, search?: string) {
       ? { courseId }
       : undefined;
 
-  const [students, courses] = await Promise.all([
+  const [students, courses, institute] = await Promise.all([
     prisma.student.findMany({
       where,
       orderBy: { admissionDate: "desc" },
@@ -67,8 +67,9 @@ async function getData(courseId?: string, search?: string) {
       },
     }),
     prisma.course.findMany({ orderBy: { title: "asc" } }),
+    prisma.institute.findFirst({ select: { slug: true } }),
   ]);
-  return { students, courses };
+  return { students, courses, slug: institute?.slug ?? "" };
 }
 
 const ERRORS: Record<string, string> = {
@@ -111,7 +112,7 @@ export default async function StudentsPage({
   const sp = await searchParams;
   const courseFilter = sp.course ?? "";
   const query = (sp.q ?? "").trim();
-  const { students, courses } = await getData(
+  const { students, courses, slug } = await getData(
     courseFilter || undefined,
     query || undefined,
   );
@@ -430,7 +431,7 @@ export default async function StudentsPage({
                     Edit
                   </Link>
                   <Link
-                      href={`/verify?roll=${encodeURIComponent(s.admissionNo)}`}
+                      href={`/i/${slug}/verify?roll=${encodeURIComponent(s.admissionNo)}`}
                       target="_blank"
                       rel="noopener"
                       title="Open this student's public verification page"
