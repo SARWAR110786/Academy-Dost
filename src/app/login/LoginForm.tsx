@@ -3,7 +3,8 @@
 import { useSearchParams } from "next/navigation";
 import { useActionState, useEffect, useState } from "react";
 import { Eye, EyeOff, Loader2 } from "lucide-react";
-import { Mascot } from "@/components/logo";
+import { PipLoginCard } from "@/components/pip/PipLoginCard";
+import { createPipSignal, now } from "@/components/pip/signal";
 import { loginAction, type LoginState } from "./actions";
 
 /** A complete-looking email: something, @, something, a dot, something */
@@ -16,20 +17,28 @@ export function LoginForm() {
   const [state, formAction, pending] = useActionState<LoginState, FormData>(loginAction, {});
   const [email, setEmail] = useState("");
   const [showPassword, setShowPassword] = useState(false);
+  // Pip reads this every frame; changing it never redraws the form.
+  const [pip] = useState(createPipSignal);
 
+  useEffect(() => { pip.pending = pending; }, [pip, pending]);
+  useEffect(() => { if (state.error) pip.errorAt = now(); }, [pip, state]);
+  useEffect(() => { pip.peek = showPassword; }, [pip, showPassword]);
+  const active = () => { pip.activeAt = now(); };
 
   return (
-    <div className="relative pt-36 [@media(max-height:760px)]:pt-24"><Mascot onBlue className="absolute left-1/2 top-0 h-54 w-auto [@media(max-height:760px)]:h-38 -translate-x-1/2" /><div className="relative rounded-3xl bg-white p-6 sm:p-9">
+    <PipLoginCard signal={pip}>
       <h1 className="text-[36px] leading-none text-slate-900">Welcome back</h1>
       <p className="mb-5 mt-2 text-lg text-slate-700">For students, teachers and the office.</p>
-      <form action={formAction} className="grid gap-4">
+      <form action={formAction} className="grid gap-4" onKeyDown={active} onPointerDown={active}>
         <input type="hidden" name="next" value={next} />
         {state.error && <p role="alert" className="rounded-2xl bg-rose-50 px-5 py-4 text-lg text-rose-700">{state.error}</p>}
         <label className="block">
           <span className="mb-1.5 block text-lg font-semibold text-slate-900">Email</span>
           <input
             name="email" type="email" autoComplete="email" required value={email} className={FIELD}
-            onChange={(e) => setEmail(e.target.value)}
+            onFocus={() => { pip.focus = "email"; active(); }}
+            onBlur={(e) => { if (pip.focus === "email") pip.focus = null; const v = e.currentTarget.value.trim(); if (v && !EMAIL_OK.test(v)) pip.errorAt = now(); }}
+            onChange={(e) => { setEmail(e.target.value); pip.typedAt = now(); pip.emailLength = e.target.value.length; active(); }}
           />
         </label>
         <div>
@@ -37,20 +46,20 @@ export function LoginForm() {
           <div className="relative">
             <input
               id="password" name="password" type={showPassword ? "text" : "password"} autoComplete="current-password" required className={`${FIELD} pr-16`}
-              
+              onFocus={() => { pip.focus = "password"; active(); }} onBlur={() => { if (pip.focus === "password") pip.focus = null; }} onInput={active}
             />
-            <button type="button" onMouseDown={(e) => e.preventDefault() /* keeps the password focused */} onClick={() => setShowPassword((v) => !v)} aria-label={showPassword ? "Hide password" : "Show password"} aria-pressed={showPassword} className="absolute inset-y-0 right-1 flex w-14 cursor-pointer items-center justify-center rounded-2xl text-slate-700 hover:text-brand-600">
+            <button type="button" onMouseDown={(e) => e.preventDefault() /* keeps the password focused, so Pip can peek */} onClick={() => setShowPassword((v) => !v)} aria-label={showPassword ? "Hide password" : "Show password"} aria-pressed={showPassword} className="absolute inset-y-0 right-1 flex w-14 cursor-pointer items-center justify-center rounded-2xl text-slate-700 hover:text-brand-600">
               {showPassword ? <EyeOff className="h-6 w-6" /> : <Eye className="h-6 w-6" />}
             </button>
           </div>
         </div>
         <button
-          type="submit" disabled={pending}
+          type="submit" disabled={pending} onPointerEnter={() => { pip.overButton = true; active(); }} onPointerLeave={() => { pip.overButton = false; }}
           className="mt-1 inline-flex min-h-15 w-full cursor-pointer items-center justify-center gap-3 rounded-2xl bg-brand-600 px-8 text-xl font-semibold text-white transition-colors hover:bg-brand-700 disabled:cursor-wait"
         >
           {pending ? <><Loader2 aria-hidden="true" className="h-6 w-6 animate-spin" /> Signing in</> : "Sign in"}
         </button>
       </form>
-    </div></div>
+    </PipLoginCard>
   );
 }

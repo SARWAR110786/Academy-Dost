@@ -52,13 +52,38 @@ export default function Home() {
           </div>
         </section>
 
+        <section className="features" id="features">
+          <div className="wrap">
+            <h2>What it does for you</h2>
+            <p className="lead">Pick a part of your work and see how the portal does it.</p>
+            <div className="picks" role="tablist" aria-label="Parts of the portal">{FEATURES.map((f, i) => <button key={f.piece} role="tab" type="button" id={`m-${f.piece}`} aria-controls={`q-${f.piece}`} aria-selected={i === 0} tabIndex={i ? -1 : 0}>{f.tab}</button>)}</div>
+            {FEATURES.map((f, i) => (
+              <div className="part" key={f.piece} role="tabpanel" id={`q-${f.piece}`} aria-labelledby={`m-${f.piece}`} hidden={i > 0}>
+                <div>
+                  <h3>{f.title}</h3>
+                  <p>{f.say}</p>
+                  <ul>{f.items.map((x) => <li key={x}>{x}</li>)}</ul>
+                  {f.video && <a className="see" href="#videos" data-play={f.video}><Play />Watch the video</a>}
+                </div>
+                <figure className={f.piece}>
+                  <picture>
+                    {f.piece !== "challan" && <source media="(max-width:700px)" srcSet={`/site/piece-${f.piece}-phone.webp`} />}
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img src={`/site/piece-${f.piece}.webp`} alt={f.alt} />
+                  </picture>
+                </figure>
+              </div>
+            ))}
+          </div>
+        </section>
+
         <section className="videos" id="videos">
           <div className="wrap">
             <h2>See it work before you decide</h2>
             <p className="lead">Short videos of the real portal, recorded with sample data. No sound needed.</p>
             <div className="cinema">
               <div className="player">
-                <video controls muted playsInline preload="none" poster="/site/v-student-d.webp" data-id="student" aria-label="Demo video: Add a student" />
+                <video muted playsInline preload="none" poster="/site/v-student-d.webp" data-id="student" aria-label="Demo video: Add a student" />
                 <button type="button" className="bigplay" aria-label="Play the video"><Play /></button>
               </div>
               <ul>{VIDEOS.map((v, i) => (
@@ -70,25 +95,16 @@ export default function Home() {
           </div>
         </section>
 
-        <section className="features" id="features">
-          <div className="wrap">
-            <h2>Everything an institute does in a day</h2>
-            <div className="sets">{FEATURES.map((f) => <div key={f.title}><h3>{f.title}</h3><ul>{f.items.map((x) => <li key={x}>{x}</li>)}</ul></div>)}
-              <div className="pdf"><h3>Read it later</h3><p>Features, how it starts and how the price works, on two pages. Send it to your partner or principal.</p><a className="btn" href={PDF} download="Academy-Dost.pdf">Download the PDF</a></div>
-            </div>
-          </div>
-        </section>
-
         <section className="logins">
           <div className="wrap">
-            <h2>Three logins, made for the phone</h2>
-            <ul>{LOGINS.map((l) => (
-              <li key={l.role}>
-                <div><h3>{l.role}</h3><p><b>{l.line}.</b> {l.text}</p></div>
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={`/site/${l.image}.webp`} alt={`The ${l.role.toLowerCase()} portal on a phone`} width={780} height={1240} loading="lazy" />
-              </li>
-            ))}</ul>
+            <div>
+              <h2>Each person gets their own login</h2>
+              <dl>{LOGINS.map((l) => <div key={l.role}><dt>{l.role}</dt><dd>{l.text}</dd></div>)}</dl>
+            </div>
+            <div className="phones">{LOGINS.map((l) => (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img key={l.role} src={`/site/${l.image}.webp`} alt={`The ${l.role.toLowerCase()} portal on a phone`} width={780} height={1240} loading="lazy" />
+            ))}</div>
           </div>
         </section>
 
@@ -97,7 +113,8 @@ export default function Home() {
             <div>
               <h2>One price, every feature</h2>
               <p className="lead">There are no locked features. You pay by the number of students, so a small academy pays less than a big one.</p>
-              <ul className="ticks"><li>All features on this page</li><li>Logins for all your teachers and students</li><li>Help to start and to bring your student list</li><li>Support on WhatsApp</li></ul>
+              <ul className="ticks"><li>Everything you see on this page</li><li>Logins for all your teachers and students</li><li>Help to start and to bring your student list</li><li>Support on WhatsApp</li></ul>
+              <a className="file" href={PDF} download="Academy-Dost.pdf"><b>Download the PDF</b> Two pages about the product, to read later or send to your partner</a>
             </div>
             <form id="ask-price" data-wa={INSTITUTE.whatsapp}>
               <fieldset><legend>How many students do you have?</legend>
@@ -109,17 +126,16 @@ export default function Home() {
           </div>
         </section>
 
-        <section className="start">
-          <div className="wrap"><h2>From paper to portal in three steps</h2><ol>{STEPS.map(([t, x]) => <li key={t}><h3>{t}</h3><p>{x}</p></li>)}</ol></div>
-        </section>
-
         <section className="about" id="about">
           <div className="wrap">
-            <Mascot className="friend" />
+            <h2>Dost means friend</h2>
             <div>
-              <h2>Dost means friend</h2>
               <p>An institute is a lot of small jobs: forms, fees, registers, marks, calls. Academy Dost takes those jobs, so teachers can teach and owners can see how things stand.</p>
-              <p>It is made and managed by <a href="https://theskilltek.com">SkillTek</a> in Thatta, Sindh. We run an institute ourselves, and this portal grew out of the one we use every day.</p>
+              <p>We run an institute ourselves in Thatta, Sindh. This portal grew out of the one we use every day.</p>
+              <a className="maker" href="https://theskilltek.com">A product by
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src="/site/skilltek-light.svg" alt="SkillTek" width={3060} height={492} />
+              </a>
             </div>
           </div>
         </section>
@@ -132,7 +148,7 @@ export default function Home() {
           <div className="wrap">
             <div>
               <h2>Get a free demo for your institute</h2>
-              <p>Tell us your name and your institute. We reply on WhatsApp and show you the portal.</p>
+              <ol>{STEPS.map(([t, x]) => <li key={t}><b>{t}.</b> {x}</li>)}</ol>
               <p className="direct"><a href={chat("Assalam o alaikum. I want to know about Academy Dost.")}>WhatsApp {INSTITUTE.phone}</a><a href="mailto:theskilltek@gmail.com">theskilltek@gmail.com</a></p>
             </div>
             <form id="ask-demo" data-wa={INSTITUTE.whatsapp} noValidate>
@@ -147,8 +163,16 @@ export default function Home() {
         </section>
       </main>
 
-      <footer><div className="wrap"><p>© Academy Dost. Managed by SkillTek.</p><a href={PDF} download="Academy-Dost.pdf">PDF</a><a href="https://theskilltek.com">SkillTek Institute</a><a href="/login">Login</a></div></footer>
-      <div className="dock"><a className="btn" href="#demo">Free demo</a><a className="btn dark" href={chat("Assalam o alaikum. I want to know about Academy Dost.")}>WhatsApp</a></div>
+      <footer>
+        <div className="wrap">
+          <a className="maker" href="https://theskilltek.com">Created by
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src="/site/skilltek-dark.svg" alt="SkillTek" width={3060} height={492} />theskilltek.com
+          </a>
+          <a href={PDF} download="Academy-Dost.pdf">Download the PDF</a><a href="/login">Login</a><p>© Academy Dost</p>
+        </div>
+      </footer>
+      <nav className="dock" aria-label="Quick contact"><a className="btn" href="#demo">Free demo</a><a className="btn dark" href={chat("Assalam o alaikum. I want to know about Academy Dost.")}>WhatsApp</a></nav>
     </div>
   );
 }

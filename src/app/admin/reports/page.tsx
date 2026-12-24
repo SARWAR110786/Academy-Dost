@@ -268,8 +268,8 @@ export default async function ReportsPage({
             data={chartData}
             xKey="month"
             series={[
-              { key: "Collected", color: "#1463ff" },
-              { key: "Expenses", color: "#8db6ff" },
+              { key: "Collected", color: "#0a5fe0" },
+              { key: "Expenses", color: "#85bdfb" },
             ]}
           />
         </div>

@@ -14,7 +14,7 @@ const DOST = "M519.1 373.4Q519.1 383.2 514.3 388.1Q509.4 393 501.8 393Q500.4 393
 export function Mascot({ className, onBlue }: { className?: string; onBlue?: boolean }) {
   return (
     <svg className={className} viewBox="284 216 674 742" aria-hidden="true">
-      <Friend body={onBlue ? "#8db6ff" : "#1463ff"} tassel={onBlue ? "#ffffff" : "#1463ff"} />
+      <Friend body={onBlue ? "#85bdfb" : "#0a5fe0"} tassel={onBlue ? "#ffffff" : "#0a5fe0"} />
     </svg>
   );
 }
@@ -24,12 +24,12 @@ export function Logo({ className = "h-11 w-auto", onDark, onBlack }: { className
   onDark ||= onBlack;
   return (
     <svg className={className} viewBox={onBlack ? "110 104 830 372" : "166 138 774 304"} role="img" aria-label="Academy Dost">
-      {onBlack && <rect x="110" y="104" width="340" height="372" rx="72" fill="#1463ff" />}
+      {onBlack && <rect x="110" y="104" width="340" height="372" rx="72" fill="#0a5fe0" />}
       <g transform={onBlack ? "translate(45 68) scale(0.378)" : "translate(52.14 52.93) scale(0.4043)"}>
-        <Friend body={onDark ? "#8db6ff" : "#1463ff"} tassel={onDark ? "#ffffff" : "#1463ff"} />
+        <Friend body={onDark ? "#85bdfb" : "#0a5fe0"} tassel={onDark ? "#ffffff" : "#0a5fe0"} />
       </g>
       <path d={ACADEMY} fill={onDark ? "#ffffff" : "#0b0d12"} />
-      <path d={DOST} fill={onDark ? "#8db6ff" : "#1463ff"} />
+      <path d={DOST} fill={onDark ? "#85bdfb" : "#0a5fe0"} />
     </svg>
   );
 }

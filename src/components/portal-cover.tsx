@@ -20,7 +20,7 @@ export function Ring({ value, size = 104 }: { value: number; size?: number }) {
     <span className="relative inline-flex shrink-0 items-center justify-center" style={{ width: size, height: size }}>
       <svg viewBox="0 0 100 100" className="absolute inset-0 -rotate-90" aria-hidden="true">
         <circle cx="50" cy="50" r={r} fill="none" stroke="#e1e5ea" strokeWidth="9" />
-        {value > 0 && <circle cx="50" cy="50" r={r} fill="none" stroke="#1463ff" strokeWidth="9" strokeDasharray={`${(c * Math.min(100, value)) / 100} ${c}`} />}
+        {value > 0 && <circle cx="50" cy="50" r={r} fill="none" stroke="#0a5fe0" strokeWidth="9" strokeDasharray={`${(c * Math.min(100, value)) / 100} ${c}`} />}
       </svg>
       <span className="text-xl font-semibold tabular-nums text-slate-900">{value}%</span>
     </span>
