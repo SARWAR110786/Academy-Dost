@@ -24,6 +24,12 @@ The work runs with its own database role, `academydost_owner`, which can count s
 
 Each institute has a code of 2 to 4 letters, the first part of its roll numbers (CA-26-001-01). It locks after the first student.
 
+## Backup and error alerts
+
+Every night a timer on the hosting calls `/api/backup`. It writes all tables to `~/academydost-backups` on the hosting account (30 files are kept). `prisma/restore-backup.ts` puts a file back into an empty database. The database role `academydost_backup` can only read; its password is made from `AUTH_SECRET` (see `src/lib/backup.ts`), so a new `AUTH_SECRET` needs a new password for that role.
+
+Server errors go to Sentry without personal data (`src/lib/report-error.ts`).
+
 ## First deploy
 
 1. In Supabase, give `academydost_app` and `academydost_owner` a login and a long random password each. They go in `DATABASE_URL` and `OWNER_DATABASE_URL`. `DIRECT_URL` is the database owner's connection, for setup only.

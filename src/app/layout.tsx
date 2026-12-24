@@ -7,7 +7,7 @@ import "@fontsource-variable/archivo/wdth.css";
 import "./globals.css";
 import { SITE_URL } from "@/lib/institute";
 
-const SITE_TITLE = "Academy Dost | Institute management software";
+const SITE_TITLE = "Institute Management Software in Pakistan | Academy Dost";
 const SITE_DESCRIPTION =
   "Run your institute, academy or school from one app: fee challans, attendance, quizzes, results and reports. Logins for admin, teachers and students.";
 

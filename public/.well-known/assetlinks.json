@@ -1,0 +1,1 @@
+[{"relation": ["delegate_permission/common.handle_all_urls"], "target": {"namespace": "android_app", "package_name": "com.academydost.app", "sha256_cert_fingerprints": ["A8:BA:CB:29:44:B2:54:26:71:73:2D:BC:B1:F3:8B:13:3C:4C:25:BF:A6:F8:29:CB:1A:2E:EB:88:1A:3C:F6:A5"]}}]

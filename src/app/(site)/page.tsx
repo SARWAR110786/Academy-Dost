@@ -1,4 +1,4 @@
-import { Smartphone } from "lucide-react";
+import { Download, Smartphone } from "lucide-react";
 import { Logo, Mascot, MascotAtWork } from "@/components/logo";
 import { INSTITUTE, SITE_URL } from "@/lib/institute";
 import { FEATURES, LOGINS, QUESTIONS, REGISTERS, SIZES, STEPS, VIDEOS } from "./content";
@@ -7,11 +7,19 @@ const MENU = [["Features", "#features"], ["Demo videos", "#videos"], ["The app",
 const PDF = "/site/academy-dost.pdf";
 export const metadata = { alternates: { canonical: "/" } };
 
-const ABOUT = {
+const LENGTH: Record<string, string> = Object.fromEntries(VIDEOS.map((v) => { const [m, s] = v.time.split(":").map(Number); return [v.id, `PT${m ? `${m}M` : ""}${s}S`]; }));
+/** For search engines: what this is, the demo videos and the questions, all as they stand on the page. */
+const ABOUT = [{
   "@context": "https://schema.org", "@type": "SoftwareApplication", name: "Academy Dost", applicationCategory: "EducationalApplication", operatingSystem: "Web, Android, iOS",
   description: "Institute management software: fee challans, attendance, quizzes, results and reports.", url: SITE_URL, image: `${SITE_URL}/og-image.png`,
   publisher: { "@type": "Organization", name: "SkillTek", url: "https://theskilltek.com" },
-};
+  downloadUrl: `${SITE_URL}/downloads/academy-dost.apk`, areaServed: "PK", inLanguage: "en",
+}, ...VIDEOS.map((v) => ({
+  "@context": "https://schema.org", "@type": "VideoObject", name: `Academy Dost: ${v.title}`, description: v.text, duration: LENGTH[v.id], uploadDate: "2026-12-24T18:37:00+05:00",
+  thumbnailUrl: `${SITE_URL}/site/v-${v.id}${v.id === "full" ? "" : "-d"}.webp`, contentUrl: `${SITE_URL}/site/v-${v.id}${v.id === "full" ? "" : "-d"}.mp4`,
+})), {
+  "@context": "https://schema.org", "@type": "FAQPage", mainEntity: QUESTIONS.map(([q, a]) => ({ "@type": "Question", name: q, acceptedAnswer: { "@type": "Answer", text: a } })),
+}];
 const HELLO = "Assalam o alaikum. I want to know about Academy Dost for my institute. Please show me a demo and tell me the price.";
 const chat = (text: string) => `${INSTITUTE.whatsapp}?text=${encodeURIComponent(text)}`;
 
@@ -115,6 +123,7 @@ export default function Home() {
               <h2>Keep it on your phone</h2>
               <p className="lead">Install the app and it opens on your login. No website, no menus.</p>
               <button type="button" className="btn" id="install"><Smartphone />Install the app</button>
+              <a className="more" href="/downloads/academy-dost.apk" download="Academy-Dost.apk"><Download />Android app file, 1.3 MB</a>
               <p id="installed" role="status" hidden>The app is on this phone. Open it from your home screen.</p>
               <dl className="steps">
                 <div><dt>Android</dt><dd>Open this page in Chrome, tap the three dots, then <b>Install app</b>.</dd></div>
