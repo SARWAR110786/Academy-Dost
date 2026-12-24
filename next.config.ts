@@ -56,7 +56,7 @@ const nextConfig: NextConfig = {
     return [
       { source: "/:path*", headers: securityHeaders },
       // Pages with personal data are never kept by browsers or proxies, and never listed by search engines.
-      ...["/admin", "/owner", "/teacher", "/student", "/login"].flatMap((p) => [p, `${p}/:path*`]).map((source) => ({ source, headers: [{ key: "Cache-Control", value: "private, no-store" }, { key: "X-Robots-Tag", value: "noindex, nofollow" }] })),
+      ...["/admin", "/teacher", "/student", "/login"].flatMap((p) => [p, `${p}/:path*`]).map((source) => ({ source, headers: [{ key: "Cache-Control", value: "private, no-store" }, { key: "X-Robots-Tag", value: "noindex, nofollow" }] })),
     ];
   },
 };

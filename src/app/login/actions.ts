@@ -1,10 +1,14 @@
 "use server";
 
 import bcrypt from "bcryptjs";
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { accountByEmail } from "@/lib/account";
 import { SESSION_COOKIE, signSession, homeForRole } from "@/lib/auth";
+import { isLimited, rateLimit } from "@/lib/rate-limit";
+
+// Compared when the email is unknown, so the answer takes the same time and does not tell which emails exist.
+const NOBODY = "$2b$10$lt.QxcGx3T/22INqEEb0eOnpE4puLvJzViUpgmLcLcW0nEAGyf2.q";
 
 export type LoginState = { error?: string; redirectTo?: string };
 
@@ -42,13 +46,19 @@ async function doLogin(formData: FormData): Promise<LoginState> {
     return { error: "Invalid email or password." };
   }
 
-  const user = await accountByEmail(email);
-  if (!user || user.status !== "ACTIVE") {
-    return { error: "Invalid email or password." };
+  // Stops programs that guess passwords. Only wrong tries count, so nobody who knows the password waits.
+  const ip = ((await headers()).get("x-forwarded-for") ?? "").split(",")[0].trim();
+  const here = `login:${email}:${ip}`;
+  const anywhere = `login:${email}`;
+  if (isLimited(here, 10) || isLimited(anywhere, 100)) {
+    return { error: "Too many wrong tries. Please wait 10 minutes, or ask your office for a new password." };
   }
 
-  const valid = await bcrypt.compare(password, user.password);
-  if (!valid) {
+  const user = await accountByEmail(email);
+  const valid = await bcrypt.compare(password, user?.password ?? NOBODY);
+  if (!user || user.status !== "ACTIVE" || !valid) {
+    rateLimit(here, 10, 600_000);
+    rateLimit(anywhere, 100, 600_000);
     return { error: "Invalid email or password." };
   }
 

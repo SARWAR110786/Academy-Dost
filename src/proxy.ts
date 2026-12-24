@@ -1,6 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { verifySession, SESSION_COOKIE, type Role } from "@/lib/session";
-import { OWNER_COOKIE, verifyOwner } from "@/lib/owner-session";
 import { isBlockedAgent } from "@/lib/blocked-bots";
 
 const ROUTE_ROLES: { prefix: string; role: Role }[] = [
@@ -19,16 +18,6 @@ export async function proxy(req: NextRequest) {
       status: 403,
       headers: { "content-type": "text/plain; charset=utf-8", "x-robots-tag": "noai, noimageai" },
     });
-  }
-
-  // The owner page has its own login. Its cookie opens no institute, and an institute's cookie does not open it.
-  if (/^\/owner(\/|$)/.test(pathname) && !/^\/owner\/(login|start)$/.test(pathname)) {
-    const token = req.cookies.get(OWNER_COOKIE)?.value;
-    if (token && (await verifyOwner(token))) return NextResponse.next();
-    const url = req.nextUrl.clone();
-    url.pathname = "/owner/login";
-    url.search = "";
-    return NextResponse.redirect(url);
   }
 
   const matched = ROUTE_ROLES.find((r) => pathname.startsWith(r.prefix));

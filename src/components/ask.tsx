@@ -121,7 +121,7 @@ export function AskButton({ ask, note, yes, review = false, children, ...props }
 }
 
 /** Sign out, after one question. Posts to the same address as before. */
-export function SignOut({ className, children, action = "/api/auth/logout" }: { className?: string; children: ReactNode; action?: string }) {
+export function SignOut({ className, children }: { className?: string; children: ReactNode }) {
   const [open, setOpen] = useState(false);
   return (
     <>
@@ -130,7 +130,7 @@ export function SignOut({ className, children, action = "/api/auth/logout" }: { 
         <Ask
           title="Sign out of the portal?"
           onClose={() => setOpen(false)}
-          actions={<form action={action} method="post"><Button type="submit">Sign out</Button></form>}
+          actions={<form action="/api/auth/logout" method="post"><Button type="submit">Sign out</Button></form>}
         >
           <p className="mt-2 text-slate-600">You will need your email and password to come back.</p>
         </Ask>

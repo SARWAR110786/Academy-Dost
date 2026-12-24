@@ -602,15 +602,3 @@ model ActivityLog {
   @@index([area, createdAt])
   @@index([instituteId])
 }
-
-/// The person who runs Academy Dost. Only the owner page reads this (lib/owner-db.ts).
-model Owner {
-  id         String    @id @default(cuid())
-  name       String
-  email      String?   @unique
-  password   String?
-  setupHash  String?
-  setupUntil DateTime?
-  createdAt  DateTime  @default(now())
-  updatedAt  DateTime  @updatedAt
-}

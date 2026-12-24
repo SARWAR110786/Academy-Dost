@@ -12,7 +12,7 @@ export type SessionUser = {
   instituteId: string;
 };
 
-export function getSecret() {
+function getSecret() {
   const secret = process.env.AUTH_SECRET;
   if (!secret) {
     if (process.env.NODE_ENV === "production") {

@@ -47,6 +47,12 @@ export function rateLimit(
   };
 }
 
+/** Looks without counting: is this key already over its limit? */
+export function isLimited(key: string, limit: number): boolean {
+  const bucket = buckets.get(key);
+  return Boolean(bucket && bucket.resetAt > Date.now() && bucket.count >= limit);
+}
+
 export function clientIp(req: Request): string {
   const forwarded = req.headers.get("x-forwarded-for");
   if (forwarded) return forwarded.split(",")[0]!.trim();
