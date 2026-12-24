@@ -188,7 +188,7 @@ export default function Home() {
           <a href={PDF} download="Academy-Dost-Pitch.pdf">Download the pitch</a><a href="/login">Login</a><p>© Academy Dost</p>
         </div>
       </footer>
-      <a className="wa" href={chat(HELLO)} target="_blank" rel="noopener" aria-label="Chat with us on WhatsApp"><WhatsApp /></a>
+      <aside aria-label="WhatsApp"><a className="wa" href={chat(HELLO)} target="_blank" rel="noopener" aria-label="Chat with us on WhatsApp"><WhatsApp /></a></aside>
     </div>
   );
 }
