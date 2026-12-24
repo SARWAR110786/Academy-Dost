@@ -19,7 +19,7 @@ The app must connect as `academydost_app`, never as `postgres`: the owner can sk
 ## First deploy
 
 1. In Supabase, give `academydost_app` a login and a long random password. Put it in `DATABASE_URL`. `DIRECT_URL` is the owner's connection, for setup only.
-2. The tables are already in the Supabase project. Tell Prisma once: `npx prisma migrate resolve --applied 20261224000000_init`
+2. The tables are already in the Supabase project. Tell Prisma once: `npx prisma migrate resolve --applied 20261224000000_init` and `npx prisma migrate resolve --applied 20261224020000_lookup_indexes`
 3. Open an institute: `INSTITUTE_NAME="..." INSTITUTE_SLUG="..." ADMIN_EMAIL="..." ADMIN_PASSWORD="..." npm run institute:new`
 
 This code has its own repository and its own database. It shares nothing with the SkillTek Institute site.

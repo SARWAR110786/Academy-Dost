@@ -15,11 +15,11 @@ export const VIDEOS = [
 ];
 
 export const FEATURES = [
-  { id: "fees", title: "Collect fees on time", video: "fees", items: [["users", "Challans for a whole course"], ["file", "PDF slip with three copies"], ["check", "Mark as paid in two taps"], ["bell", "List of who has not paid"]] },
-  { id: "attendance", title: "Attendance in a few taps", video: "attendance", items: [["check", "Everyone present, with one tap"], ["user", "Change only the absent ones"], ["phone", "The student sees it"]] },
-  { id: "tests", title: "Know your best students", video: "", items: [["quiz", "Quizzes marked by the portal"], ["file", "Homework with files"], ["trophy", "Top students of every course"]] },
-  { id: "admissions", title: "Admissions start online", video: "student", items: [["link", "Your own form link"], ["bell", "New forms in one list"], ["user", "Roll number made for you"]] },
-  { id: "control", title: "See where the money went", video: "report", items: [["chart", "Fees in, expenses out"], ["file", "Report as PDF or CSV"], ["eye", "Who changed or deleted what"]] },
+  { id: "fees", title: "Collect fees on time", video: "fees", items: ["Challans for a whole course", "PDF slip with three copies", "Mark as paid in two taps", "List of who has not paid"] },
+  { id: "attendance", title: "Attendance in a few taps", video: "attendance", items: ["Everyone present, with one tap", "Change only the absent ones", "The student sees it"] },
+  { id: "tests", title: "Know your best students", video: "", items: ["Quizzes marked by the portal", "Homework with files", "Top students of every course"] },
+  { id: "admissions", title: "Admissions start online", video: "student", items: ["Your own form link", "New forms in one list", "Roll number made for you"] },
+  { id: "control", title: "See where the money went", video: "report", items: ["Fees in, expenses out", "Report as PDF or CSV", "Who changed or deleted what"] },
 ] as const;
 
 export const LOGINS = [

@@ -9,7 +9,7 @@ import { SITE_URL } from "@/lib/institute";
 
 const SITE_TITLE = "Academy Dost | Institute management software";
 const SITE_DESCRIPTION =
-  "One portal for your institute, academy or school: students, fee challans, attendance, quizzes, assignments, results and reports. Separate logins for admin, teachers and students. Book a free demo.";
+  "Run your institute, academy or school from one app: fee challans, attendance, quizzes, results and reports. Logins for admin, teachers and students.";
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),

@@ -161,9 +161,7 @@ h3 {
   background: #084bb3;
 }
 .night {
-  background:
-    radial-gradient(70% 46% at 50% 0%, rgb(16 98 232 / 0.85), transparent 75%),
-    #0a0b0e;
+  background: var(--color-brand-700);
 }
 /* Soft light under the cursor. --mx and --my are set by the component that owns it. */
 .cursor-light {
@@ -268,7 +266,7 @@ h3 {
   user-select: text;
 }
 
-/* ---- Portal: black and blue menu, light blue page, white cards ---- */
+/* ---- Portal: blue menu, light blue page, white cards ---- */
 .portal {
   --radius-lg: 0.5rem;
   --radius-xl: 0.625rem;
@@ -276,7 +274,7 @@ h3 {
   background: #f4f5f7;
 }
 .side {
-  background: #0a0b0e;
+  background: var(--color-brand-700);
 }
 /* Small buttons inside table rows and card headings: one height, one shape */
 .btn-row {
@@ -324,7 +322,7 @@ h3 {
 }
 /* Question box and side panel */
 dialog::backdrop {
-  background: rgb(10 11 14 / 0.55);
+  background: rgb(8 38 92 / 0.6);
 }
 .ask,
 .drawer {

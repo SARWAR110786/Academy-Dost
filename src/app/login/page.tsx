@@ -25,7 +25,7 @@ export default function LoginPage() {
               <p className="font-display text-[clamp(34px,min(4.4vw,8.4vh),84px)] leading-[1.02] tracking-[-0.03em]">Your institute on one page</p>
               <p className="mt-[1.6vh] text-[clamp(18px,1.5vw,26px)]">Students, fees, attendance, tests and results.</p>
               <div className="mt-[3.4vh] w-[min(100%,calc((100dvh-17.5rem)*1.55))] [perspective:1600px]">
-                <div className="origin-left rounded-2xl bg-slate-900 p-2.5 "><Image src="/site/admin-home.webp" alt="The first page of the admin portal, with sample data" width={1700} height={1020} priority className="h-auto w-full rounded-lg" /></div>
+                <div className="origin-left rounded-2xl bg-white p-2"><Image src="/site/admin-home.webp" alt="The first page of the admin portal, with sample data" width={1700} height={1020} priority className="h-auto w-full rounded-lg" /></div>
               </div>
             </div>
             <div className="flex h-full min-h-0 items-center">

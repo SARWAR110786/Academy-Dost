@@ -108,7 +108,7 @@ export function QuizRunner({
       <input type="hidden" name="quizId" value={quizId} />
       <input ref={violatedRef} type="hidden" name="violated" defaultValue="0" />
 
-      <div className="sticky top-0 z-30 flex items-center justify-between rounded-xl border border-white/10 bg-slate-900 px-4 py-3 text-white shadow-lg">
+      <div className="sticky top-0 z-30 flex items-center justify-between rounded-xl border border-white/10 bg-brand-700 px-4 py-3 text-white shadow-lg">
         <span className="flex items-center gap-2 text-base font-medium">
           <span className="h-2 w-2 animate-pulse rounded-full bg-rose-400" /> Quiz in progress
         </span>

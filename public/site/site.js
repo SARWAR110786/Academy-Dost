@@ -32,7 +32,8 @@
 
   $$("[data-play]").forEach((a) => (a.onclick = (e) => { e.preventDefault(); load(a.dataset.play, true); box.scrollIntoView({ block: "center" }); }));
 
-  const send = (form, text) => { const a = document.createElement("a"); a.href = `${form.dataset.wa}?text=${encodeURIComponent(text)}`; a.target = "_blank"; a.rel = "noopener"; document.body.append(a); a.click(); a.remove(); };
+  let sent = 0; // a double tap opens WhatsApp once
+  const send = (form, text) => { if (Date.now() - sent < 1500) return; sent = Date.now(); const a = document.createElement("a"); a.href = `${form.dataset.wa}?text=${encodeURIComponent(text)}`; a.target = "_blank"; a.rel = "noopener"; document.body.append(a); a.click(); a.remove(); };
   $("#ask-price").onsubmit = (e) => { e.preventDefault(); const f = e.target; send(f, `Assalam o alaikum. Please send me the price of Academy Dost. Number of students: ${f.size.value}.`); };
   $("#ask-demo").onsubmit = (e) => {
     e.preventDefault(); const f = e.target, al = $("[role=alert]", f), v = (n) => f.elements[n].value.trim();
@@ -45,6 +46,12 @@
   $$(".wipe").forEach((w) => { const r = $("input", w); r.oninput = () => { w.dataset.used = "1"; w.style.setProperty("--at", r.value + "%"); }; });
   const calm = matchMedia("(prefers-reduced-motion:reduce)").matches, first = $(".wipe");
   if (!calm) new IntersectionObserver((es, o) => { if (!es[0].isIntersecting) return; o.disconnect(); const r = $("input", first), t0 = performance.now(); const step = (t) => { if (first.dataset.used) return; const k = Math.min(1, (t - t0) / 2200), v = 50 + Math.sin(k * Math.PI * 2) * 32 * (1 - k * .25); first.style.setProperty("--at", v + "%"); r.value = v; if (k < 1) requestAnimationFrame(step); }; requestAnimationFrame(step); }, { threshold: .5 }).observe(first);
+
+  // Each picture plays its little story once, when people reach it.
+  if (!calm) {
+    const go = new IntersectionObserver((es) => es.forEach((x) => { if (x.isIntersecting) { go.unobserve(x.target); x.target.classList.replace("wait", "play"); } }), { threshold: .35 });
+    $$(".mock,.phones").forEach((m) => { if (m.getBoundingClientRect().top > innerHeight * .8) { m.classList.add("wait"); go.observe(m); } });
+  }
 
   // The app. Chrome lets us open its own install window; other browsers have the two steps on the page.
   let ask; const install = $("#install"), done = $("#installed");

@@ -90,8 +90,8 @@ export function DashboardShell({
 
   const sidebar = (
     <div className="on-dark side flex h-full flex-col text-white">
-      <Link href="/" className="flex h-18 shrink-0 items-center px-6" aria-label="Institute website">
-        <Logo onBlack className="h-12 w-auto" />
+      <Link href={nav[0].href} className="flex h-18 shrink-0 items-center px-6" aria-label="Overview">
+        <Logo onDark className="h-12 w-auto" />
       </Link>
       <nav aria-label={`${roleLabel} portal`} className="no-scrollbar flex-1 overflow-y-auto px-3 pb-4">
         {nav.map((item) => {
@@ -99,14 +99,14 @@ export function DashboardShell({
           const active = isActive(item);
           return (
             <div key={item.href}>
-              {item.group && <p className="px-3 pb-1 pt-4 text-sm text-white/60">{item.group}</p>}
+              {item.group && <p className="px-3 pb-1 pt-4 text-sm text-white/80">{item.group}</p>}
               <Link
                 href={item.href}
                 aria-current={active ? "page" : undefined}
                 onClick={() => setOpen(false)}
                 className={cn(
                   "mb-px flex min-h-11 items-center gap-3 rounded-lg px-3 text-base lg:min-h-10 transition-colors",
-                  active ? "bg-white/12 font-semibold text-white" : "text-white/85 hover:bg-white/10 hover:text-white",
+                  active ? "bg-white/20 font-semibold text-white" : "text-white/95 hover:bg-white/10 hover:text-white",
                 )}
               >
                 <Icon className="h-5 w-5 shrink-0" />
@@ -122,7 +122,7 @@ export function DashboardShell({
         </span>
         <div className="min-w-0 flex-1">
           <p className="truncate font-semibold">{user.name}</p>
-          <p className="truncate text-sm text-white/70">{roleLabel}</p>
+          <p className="truncate text-sm text-white/85">{roleLabel}</p>
         </div>
         {signOut}
       </div>
@@ -142,7 +142,7 @@ export function DashboardShell({
 
       {open && (
         <div className="fixed inset-0 z-50 lg:hidden" role="dialog" aria-modal="true" aria-label="Menu" onKeyDown={(e) => e.key === "Escape" && setOpen(false)}>
-          <div className="absolute inset-0 bg-slate-950/60" onClick={() => setOpen(false)} />
+          <div className="absolute inset-0 bg-brand-800/70" onClick={() => setOpen(false)} />
           <aside className="absolute inset-y-0 left-0 w-[86vw] max-w-80">
             <button
               autoFocus
@@ -158,9 +158,9 @@ export function DashboardShell({
       )}
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="on-dark sticky top-0 z-30 flex h-14 items-center justify-between bg-slate-950 pl-4 pr-1.5 text-white sm:pl-6 lg:hidden">
+        <header className="on-dark sticky top-0 z-30 flex h-14 items-center justify-between bg-brand-700 pl-4 pr-1.5 text-white sm:pl-6 lg:hidden">
           <Link href={nav[0].href} aria-label="Overview" className="py-1.5">
-            <Logo onBlack className="h-10 w-auto" />
+            <Logo onDark className="h-10 w-auto" />
           </Link>
           {signOut}
         </header>

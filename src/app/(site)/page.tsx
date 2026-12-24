@@ -1,17 +1,24 @@
-import { Bell, ChartNoAxesColumn, Check, Eye, FileText, Link2, ListChecks, Smartphone, Trophy, User, Users, WalletCards } from "lucide-react";
+import { Smartphone } from "lucide-react";
 import { Logo, Mascot, MascotAtWork } from "@/components/logo";
-import { INSTITUTE } from "@/lib/institute";
+import { INSTITUTE, SITE_URL } from "@/lib/institute";
 import { FEATURES, LOGINS, QUESTIONS, REGISTERS, SIZES, STEPS, VIDEOS } from "./content";
 
 const MENU = [["Features", "#features"], ["Demo videos", "#videos"], ["The app", "#app"], ["Price", "#price"], ["Questions", "#questions"]];
 const PDF = "/site/academy-dost.pdf";
+export const metadata = { alternates: { canonical: "/" } };
+
+const ABOUT = {
+  "@context": "https://schema.org", "@type": "SoftwareApplication", name: "Academy Dost", applicationCategory: "EducationalApplication", operatingSystem: "Web, Android, iOS",
+  description: "Institute management software: fee challans, attendance, quizzes, results and reports.", url: SITE_URL, image: `${SITE_URL}/og-image.png`,
+  publisher: { "@type": "Organization", name: "SkillTek", url: "https://theskilltek.com" },
+};
 const HELLO = "Assalam o alaikum. I want to know about Academy Dost for my institute. Please show me a demo and tell me the price.";
-const ICONS = { users: Users, user: User, file: FileText, check: Check, bell: Bell, phone: Smartphone, quiz: ListChecks, trophy: Trophy, link: Link2, chart: ChartNoAxesColumn, eye: Eye };
 const chat = (text: string) => `${INSTITUTE.whatsapp}?text=${encodeURIComponent(text)}`;
 
 export default function Home() {
   return (
     <div className="ad">
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(ABOUT) }} />
       <a className="skip" href="#main">Skip to the page</a>
       <header className="bar">
         <div className="wrap">
@@ -35,11 +42,8 @@ export default function Home() {
             <div className="scene">
               <div className="disc" />
               <Phone className="one" src="m-a-home" alt="The first page of the admin on a phone: fees, expenses and what is left" first />
-              <Phone className="two" src="m-t-att" alt="A teacher marks the attendance of a class on a phone" first />
+              <Phone className="two" src="m-t-att" alt="A teacher marks the attendance of a class on a phone" first tap={[71.5, 88.6]} then="m-t-saved" />
               <Mascot className="friend" />
-              <Chip className="c1" icon={<WalletCards />} title="Fee marked as paid" text="Ali Malik, Rs 3,500" />
-              <Chip className="c2" icon={<Check />} title="Attendance saved" text="7 present, 1 absent" />
-              <Chip className="c3" icon={<Trophy />} title="Quiz marked" text="Hina Malik, 10 out of 10" />
             </div>
           </div>
         </section>
@@ -50,7 +54,7 @@ export default function Home() {
               <div className="wrap">
                 <div className="say">
                   <h2>{f.title}</h2>
-                  <ul>{f.items.map(([icon, x]) => { const Icon = ICONS[icon]; return <li key={x}><i><Icon /></i>{x}</li>; })}</ul>
+                  <ul>{f.items.map((x) => <li key={x}>{x}</li>)}</ul>
                   {f.video && <a className="see" href="#videos" data-play={f.video}><Play />Watch the video</a>}
                 </div>
                 <div className="mock">{MOCKS[f.id]}</div>
@@ -118,7 +122,7 @@ export default function Home() {
               </dl>
             </div>
             <div className="mock">
-              <div className="ph home" aria-hidden="true"><div>{Array.from({ length: 9 }, (_, i) => <span key={i} />)}{/* eslint-disable-next-line @next/next/no-img-element */}<em><img src="/icons/icon-192.png" alt="" width={192} height={192} />Academy Dost</em>{Array.from({ length: 10 }, (_, i) => <span key={i} />)}</div></div>
+              <div className="ph home" aria-hidden="true"><div>{Array.from({ length: 9 }, (_, i) => <span key={i} />)}{/* eslint-disable-next-line @next/next/no-img-element */}<em><img src="/icons/icon-192.png" alt="" width={192} height={192} />Academy Dost<span className="tap" /></em>{Array.from({ length: 10 }, (_, i) => <span key={i} />)}</div></div>
               <Phone className="two" src="m-login" alt="The app opens on the login page" />
             </div>
           </div>
@@ -169,9 +173,9 @@ export default function Home() {
             </div>
             <form id="ask-demo" data-wa={INSTITUTE.whatsapp} noValidate>
               <p role="alert" hidden />
-              <label htmlFor="d-name">Your name</label><input id="d-name" name="name" autoComplete="name" required />
-              <label htmlFor="d-inst">Institute, academy or school</label><input id="d-inst" name="institute" autoComplete="organization" required />
-              <label htmlFor="d-city">City</label><input id="d-city" name="city" autoComplete="address-level2" />
+              <label htmlFor="d-name">Your name</label><input id="d-name" name="name" autoComplete="name" maxLength={80} required />
+              <label htmlFor="d-inst">Institute, academy or school</label><input id="d-inst" name="institute" autoComplete="organization" maxLength={120} required />
+              <label htmlFor="d-city">City</label><input id="d-city" name="city" autoComplete="address-level2" maxLength={60} />
               <label htmlFor="d-size">Number of students</label><select id="d-size" name="size" defaultValue={SIZES[1]}>{SIZES.map((s) => <option key={s}>{s}</option>)}</select>
               <button className="btn" type="submit">Ask for a demo on WhatsApp</button>
             </form>
@@ -183,7 +187,7 @@ export default function Home() {
         <div className="wrap">
           <a className="maker" href="https://theskilltek.com">Created by
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src="/site/skilltek-dark.svg" alt="SkillTek" width={3060} height={492} />theskilltek.com
+            <img src="/site/skilltek-light.svg" alt="SkillTek" width={3060} height={492} />theskilltek.com
           </a>
           <a href={PDF} download="Academy-Dost-Pitch.pdf">Download the pitch</a><a href="/login">Login</a><p>© Academy Dost</p>
         </div>
@@ -193,19 +197,22 @@ export default function Home() {
   );
 }
 
-/** A picture of the real portal in a phone. */
-function Phone({ src, alt, className = "", first }: { src: string; alt: string; className?: string; first?: boolean }) {
-  // eslint-disable-next-line @next/next/no-img-element
-  return <div className={`ph ${className}`}><img src={`/site/${src}.webp`} alt={alt} width={640} height={1385} loading={first ? "eager" : "lazy"} /></div>;
+/** A picture of the real portal in a phone. With "tap" a finger presses that spot once and the page "then" follows, as in the portal. */
+function Phone({ src, alt, className = "", first, tap, then }: { src: string; alt: string; className?: string; first?: boolean; tap?: [number, number]; then?: string }) {
+  return (
+    <div className={`ph ${className}`}>
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src={`/site/${src}.webp`} alt={alt} width={640} height={1385} loading={first ? "eager" : "lazy"} />
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      {then && <img className="then" src={`/site/${then}.webp`} alt="" width={640} height={1385} loading={first ? "eager" : "lazy"} />}
+      {tap && <span className="tap" style={{ left: `${tap[0]}%`, top: `${tap[1]}%` }} />}
+    </div>
+  );
 }
 
 function Win({ src, alt }: { src: string; alt: string }) {
   // eslint-disable-next-line @next/next/no-img-element
   return <div className="win"><img src={`/site/${src}.webp`} alt={alt} width={1500} height={938} loading="lazy" /></div>;
-}
-
-function Chip({ icon, title, text, className = "" }: { icon: React.ReactNode; title: string; text: string; className?: string }) {
-  return <div className={`chip ${className}`}><i>{icon}</i><span><b>{title}</b>{text}</span></div>;
 }
 
 function Shot({ name, alt }: { name: string; alt: string }) {
@@ -219,11 +226,11 @@ function Shot({ name, alt }: { name: string; alt: string }) {
 }
 
 const MOCKS = {
-  fees: <><Win src="w-a-fees" alt="Fee challans of every student with what is paid and what is due" /><Phone src="m-a-paid" alt="A challan on a phone with the Mark as paid button" /><Chip icon={<Check />} title="Marked as paid" text="Rs 3,500" /></>,
-  attendance: <><Phone className="one" src="m-t-att" alt="A teacher marks students present or absent" /><Phone className="two" src="m-s-att" alt="A student sees their own attendance, day by day" /><Chip icon={<Check />} title="Saved" text="The student can see it" /></>,
+  fees: <><Win src="w-a-fees" alt="Fee challans of every student with what is paid and what is due" /><Phone src="m-a-paid" alt="A challan on a phone with the Mark as paid button" tap={[29.5, 55.7]} then="m-a-done" /></>,
+  attendance: <><Phone className="one" src="m-t-att" alt="A teacher marks students present or absent" tap={[71.5, 88.6]} then="m-t-saved" /><Phone className="two" src="m-s-att" alt="A student sees their own attendance, day by day" /></>,
   tests: <><Win src="w-a-perf" alt="The ten best students of a course, ranked by quizzes, tests and attendance" /><MascotAtWork className="winner" /></>,
-  admissions: <><Win src="w-a-forms" alt="Admission forms with name, phone, course and status" /><Phone src="m-form" alt="The admission form of the institute on a phone" /><Chip icon={<Bell />} title="New form" text="Waqas Khoso, Web development" /></>,
-  control: <><Win src="w-a-report" alt="Monthly finance report with fees received, expenses and what is left" /><Phone src="m-a-activity" alt="The record of who added, changed or deleted something" /><Chip icon={<Eye />} title="Deleted an expense" text="Adeel Ahmed, 08:55" /></>,
+  admissions: <><Win src="w-a-forms" alt="Admission forms with name, phone, course and status" /><Phone src="m-form" alt="The admission form of the institute on a phone" /></>,
+  control: <><Win src="w-a-report" alt="Monthly finance report with fees received, expenses and what is left" /><Phone src="m-a-activity" alt="The record of who added, changed or deleted something" /></>,
 };
 
 function WhatsApp() {

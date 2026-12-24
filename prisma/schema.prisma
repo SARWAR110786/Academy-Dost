@@ -176,6 +176,7 @@ model Course {
 
   @@unique([instituteId, code])
   @@unique([instituteId, id])
+  @@index([teacherId])
 }
 
 model Teacher {
@@ -222,6 +223,7 @@ model Student {
 
   @@unique([instituteId, admissionNo])
   @@unique([instituteId, id])
+  @@index([courseId])
 }
 
 model Challan {
@@ -287,6 +289,7 @@ model Attendance {
   @@unique([studentId, date])
   @@index([date])
   @@index([instituteId])
+  @@index([markedById])
 }
 
 // ------------------------- CONTENT -------------------------
@@ -304,6 +307,7 @@ model Notice {
   createdBy User? @relation("NoticeCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
 
   @@index([instituteId])
+  @@index([createdById])
 }
 
 // Student success stories shown on /testimonials. Videos live on YouTube;
@@ -338,6 +342,7 @@ model Enquiry {
   course Course? @relation(fields: [courseId], references: [id], onDelete: SetNull)
 
   @@index([instituteId])
+  @@index([courseId])
 }
 
 // ------------------------- QUIZZES -------------------------
@@ -400,6 +405,7 @@ model QuizQuestion {
 
   @@unique([quizId, questionId])
   @@index([instituteId])
+  @@index([questionId])
 }
 
 model QuizAttempt {
@@ -418,6 +424,7 @@ model QuizAttempt {
 
   @@unique([quizId, studentId])
   @@index([instituteId])
+  @@index([studentId])
 }
 
 // ----------------------- ASSIGNMENTS -----------------------
@@ -476,6 +483,7 @@ model AssignmentSubmission {
 
   @@unique([assignmentId, studentId])
   @@unique([instituteId, id])
+  @@index([studentId])
 }
 
 model AssignmentFile {
