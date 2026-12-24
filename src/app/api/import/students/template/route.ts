@@ -19,6 +19,7 @@ export async function GET() {
       "Guardian Name",
       "Guardian Phone",
       "Address",
+      "Old Roll Number",
     ],
     [
       "Ali Khan",
@@ -31,6 +32,7 @@ export async function GET() {
       "Mr. Khan",
       "0300-7654321",
       "House 12, Lahore",
+      "",
     ],
   ]);
 }

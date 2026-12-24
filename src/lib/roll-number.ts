@@ -1,6 +1,7 @@
-export const ROLL_PREFIX = "AD";
+/** Roll numbers: the institute's own code, the year, the course and the student's number, e.g. CA-26-001-01. */
+export const INSTITUTE_CODE_RE = /^[A-Z]{2,4}$/;
 
-/** Two-digit year, e.g. 26 — used as AD-26-001-01. */
+/** Two-digit year, e.g. 26 — the second part of CA-26-001-01. */
 export function rollYear(date: Date = new Date()): string {
   return String(date.getFullYear()).slice(-2);
 }
@@ -12,16 +13,17 @@ export function normalizeRollCourseCode(code: string): string {
   return value || "GEN";
 }
 
-export function rollPrefix(year: string, code: string): string {
-  return `${ROLL_PREFIX}-${year}-${normalizeRollCourseCode(code)}-`;
+export function rollPrefix(institute: string, year: string, code: string): string {
+  return `${institute}-${year}-${normalizeRollCourseCode(code)}-`;
 }
 
 export function formatRollNo(
+  institute: string,
   year: string,
   code: string,
   serial: number,
 ): string {
-  return `${rollPrefix(year, code)}${String(serial).padStart(2, "0")}`;
+  return `${rollPrefix(institute, year, code)}${String(serial).padStart(2, "0")}`;
 }
 
 export function parseRollSerial(rollNo: string, prefix: string): number {

@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { useState } from "react";
 import {
   Bell,
+  Building2,
   BookOpen,
   CalendarCheck,
   ClipboardCheck,
@@ -47,6 +48,7 @@ const ICONS: Record<string, React.ComponentType<{ className?: string }>> = {
   assessment: ClipboardCheck,
   stories: Video,
   activity: History,
+  institutes: Building2,
 };
 
 export type NavItem = {
@@ -65,11 +67,13 @@ export function DashboardShell({
   user,
   nav,
   roleLabel,
+  signOutAction,
   children,
 }: {
   user: { name: string; email: string };
   nav: NavItem[];
   roleLabel: string;
+  signOutAction?: string;
   children: React.ReactNode;
 }) {
   const pathname = usePathname();
@@ -83,7 +87,7 @@ export function DashboardShell({
     );
 
   const signOut = (
-    <SignOut className="flex h-11 w-11 cursor-pointer items-center justify-center rounded-lg text-white/80 transition-colors hover:bg-white/10 hover:text-white">
+    <SignOut action={signOutAction} className="flex h-11 w-11 cursor-pointer items-center justify-center rounded-lg text-white/80 transition-colors hover:bg-white/10 hover:text-white">
       <LogOut className="h-5 w-5" />
     </SignOut>
   );
@@ -169,7 +173,8 @@ export function DashboardShell({
 
       <nav
         aria-label="Quick links"
-        className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-5 border-t border-slate-200 bg-white pb-[env(safe-area-inset-bottom)] lg:hidden"
+        style={{ gridTemplateColumns: `repeat(${quick.length + 1}, minmax(0, 1fr))` }}
+        className="fixed inset-x-0 bottom-0 z-40 grid border-t border-slate-200 bg-white pb-[env(safe-area-inset-bottom)] lg:hidden"
       >
         {quick.map((item) => {
           const Icon = ICONS[item.icon] ?? LayoutDashboard;

@@ -85,6 +85,8 @@ const ERRORS: Record<string, string> = {
   guardian: "Enter a valid guardian name (2–80 characters).",
   guardianPhone: "Enter a valid 11-digit phone number, e.g. 0300-7654321.",
   address: "Address must be 200 characters or fewer.",
+  roll: "The old roll number may only have letters, numbers, - and /, e.g. A-105.",
+  rollTaken: "Another student already has this roll number.",
   nofile: "Please choose a CSV file to upload.",
   bigfile: "CSV file is too large (max 2 MB).",
   csvempty: "The CSV has no data rows. Add students below the header row.",
@@ -241,6 +243,9 @@ export default async function StudentsPage({
                 <option value={STUDENT_STATUS_DROPOUT}>Dropout</option>
                 <option value={STUDENT_STATUS_PASSOUT}>Passout</option>
               </Select>
+            </Field>
+            <Field label="Old roll number" hint="Only if the student already has one. Leave it empty for a new number.">
+              <Input name="rollNo" maxLength={40} autoComplete="off" placeholder="e.g. A-105" />
             </Field>
             <h3 className="form-part">Guardian</h3>
             <Field label="Guardian name" required>

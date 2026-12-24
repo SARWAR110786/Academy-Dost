@@ -1,7 +1,7 @@
 import { prisma } from "@/lib/prisma";
 
-/** Roll numbers look like AD-26-001-05; allow letters, digits and dashes only. */
-const ROLL_RE = /^[A-Z0-9]+(?:-[A-Z0-9]+){1,5}$/;
+/** Roll numbers look like CA-26-001-05; an institute may also bring its own, like 1045 or BT/25/41. */
+const ROLL_RE = /^[A-Z0-9]+(?:[-/][A-Z0-9]+){0,5}$/;
 
 export function normalizeRollInput(value: unknown): string {
   return String(value ?? "")
@@ -12,7 +12,7 @@ export function normalizeRollInput(value: unknown): string {
 }
 
 export function isValidRollFormat(roll: string): boolean {
-  return roll.length >= 4 && roll.length <= 40 && ROLL_RE.test(roll);
+  return roll.length >= 2 && roll.length <= 40 && ROLL_RE.test(roll);
 }
 
 export type VerifyStatus = "ACTIVE" | "INACTIVE" | "DROPOUT" | "PASSOUT";

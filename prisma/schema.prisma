@@ -83,6 +83,8 @@ model Institute {
   id           String          @id @default(cuid())
   name         String
   slug         String          @unique
+  /// First part of the roll numbers. Cannot change after the first student.
+  code         String          @unique
   city         String?
   phone        String?
   status       InstituteStatus @default(TRIAL)
@@ -599,4 +601,16 @@ model ActivityLog {
   @@index([createdAt])
   @@index([area, createdAt])
   @@index([instituteId])
+}
+
+/// The person who runs Academy Dost. Only the owner page reads this (lib/owner-db.ts).
+model Owner {
+  id         String    @id @default(cuid())
+  name       String
+  email      String?   @unique
+  password   String?
+  setupHash  String?
+  setupUntil DateTime?
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
 }

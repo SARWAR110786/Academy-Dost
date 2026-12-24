@@ -150,7 +150,7 @@ export default async function VerifyPage({
 
           {result.kind === "invalid" && (
             <Notice tone="amber" title="Invalid roll number">
-              Roll numbers use letters, numbers and dashes, for example AD-26-001-05.
+              Roll numbers use letters, numbers and dashes, for example {institute.code}-26-001-05.
             </Notice>
           )}
 

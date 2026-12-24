@@ -14,12 +14,18 @@ Every table has an `instituteId`. PostgreSQL row level security shows and change
 - `src/lib/account.ts`: sign-in, before the institute is known.
 - `prisma/migrations`: the tables and the rules.
 
-The app must connect as `academydost_app`, never as `postgres`: the owner can skip the rules.
+The portal must connect as `academydost_app`, never as `postgres`: the owner can skip the rules.
+
+## The owner page
+
+`/owner` is for the person who runs Academy Dost: add institutes, make their first admin login, note payments, pause and start again. It has its own login and its own database role, `academydost_owner`, which can count students but not read them.
+
+Each institute has a code of 2 to 4 letters, the first part of its roll numbers (CA-26-001-01). It locks after the first student.
 
 ## First deploy
 
-1. In Supabase, give `academydost_app` a login and a long random password. Put it in `DATABASE_URL`. `DIRECT_URL` is the owner's connection, for setup only.
-2. The tables are already in the Supabase project. Tell Prisma once: `npx prisma migrate resolve --applied 20261224000000_init` and `npx prisma migrate resolve --applied 20261224020000_lookup_indexes`
-3. Open an institute: `INSTITUTE_NAME="..." INSTITUTE_SLUG="..." ADMIN_EMAIL="..." ADMIN_PASSWORD="..." npm run institute:new`
+1. In Supabase, give `academydost_app` and `academydost_owner` a login and a long random password each. They go in `DATABASE_URL` and `OWNER_DATABASE_URL`. `DIRECT_URL` is the database owner's connection, for setup only.
+2. The tables are already in the Supabase project. Tell Prisma once, for each folder in `prisma/migrations`: `npx prisma migrate resolve --applied <folder>`
+3. Make the owner's start link: `SITE_URL="https://..." npm run owner:new`
 
 This code has its own repository and its own database. It shares nothing with the SkillTek Institute site.

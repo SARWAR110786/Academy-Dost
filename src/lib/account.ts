@@ -26,11 +26,11 @@ export const accountByEmail = (email: string) => find("app.login_email", email);
 export const accountById = (id: string) => find("app.login_id", id);
 
 /** The public pages of an institute (admission form, student check) are found by the name in the address. */
-export async function instituteBySlug(slug: string): Promise<{ id: string; name: string } | null> {
+export async function instituteBySlug(slug: string): Promise<{ id: string; name: string; code: string } | null> {
   await connection();
   const [, rows] = await db.$transaction([
     db.$queryRaw`select set_config('app.institute_slug', ${slug}, true)`,
-    db.$queryRaw<{ id: string; name: string; status: string }[]>`select id, name, status::text as status from "Institute" limit 2`,
+    db.$queryRaw<{ id: string; name: string; code: string; status: string }[]>`select id, name, code, status::text as status from "Institute" limit 2`,
   ]);
-  return rows.length === 1 && rows[0].status !== "SUSPENDED" ? { id: rows[0].id, name: rows[0].name } : null;
+  return rows.length === 1 && rows[0].status !== "SUSPENDED" ? { id: rows[0].id, name: rows[0].name, code: rows[0].code } : null;
 }

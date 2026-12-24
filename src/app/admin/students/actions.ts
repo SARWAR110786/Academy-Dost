@@ -7,7 +7,7 @@ import bcrypt from "bcryptjs";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { accountByEmail } from "@/lib/account";
-import { inTransaction, prisma } from "@/lib/prisma";
+import { currentInstituteId, inTransaction, prisma } from "@/lib/prisma";
 import { requireUser } from "@/lib/guard";
 import {
   formatRollNo,
@@ -15,6 +15,7 @@ import {
   rollPrefix,
   rollYear,
 } from "@/lib/roll-number";
+import { isValidRollFormat, normalizeRollInput } from "@/lib/certificate";
 import { nextNumericCourseCode } from "@/lib/course-code";
 import { normalizeCnic, normalizePhone } from "@/lib/validation";
 import { normalizeStudentState } from "@/lib/student-status";
@@ -111,6 +112,19 @@ async function ensureCourseCode(course: CourseCodeSource): Promise<string> {
   return code;
 }
 
+/** The first part of this institute's roll numbers. */
+async function instituteCode(): Promise<string> {
+  const { code } = await prisma.institute.findUniqueOrThrow({
+    where: { id: await currentInstituteId() },
+    select: { code: true },
+  });
+  return code;
+}
+
+async function rollTaken(rollNo: string): Promise<boolean> {
+  return Boolean(await prisma.student.findFirst({ where: { admissionNo: rollNo }, select: { id: true } }));
+}
+
 async function nextRollNo(
   courseId: string | null,
   date: Date = new Date(),
@@ -127,7 +141,8 @@ async function nextRollNo(
   }
 
   const year = rollYear(date);
-  const prefix = rollPrefix(year, code);
+  const institute = await instituteCode();
+  const prefix = rollPrefix(institute, year, code);
   const existing = await prisma.student.findMany({
     where: { admissionNo: { startsWith: prefix } },
     select: { admissionNo: true },
@@ -137,7 +152,7 @@ async function nextRollNo(
     0,
   );
 
-  return formatRollNo(year, code, lastSerial + 1);
+  return formatRollNo(institute, year, code, lastSerial + 1);
 }
 
 function isUniqueViolation(error: unknown): boolean {
@@ -166,11 +181,16 @@ async function createStudent__impl(formData: FormData) {
     redirect("/admin/students?error=email");
   }
 
+  // A student who joined before Academy Dost can keep the old roll number.
+  const oldRollNo = normalizeRollInput(formData.get("rollNo"));
+  if (oldRollNo && !isValidRollFormat(oldRollNo)) redirect("/admin/students?error=roll");
+  if (oldRollNo && (await rollTaken(oldRollNo))) redirect("/admin/students?error=rollTaken");
+
   const hashed = await bcrypt.hash(input.password, 10);
   const admissionDate = new Date();
 
   for (let attempt = 1; attempt <= 5; attempt++) {
-    const rollNo = await nextRollNo(input.courseId, admissionDate);
+    const rollNo = oldRollNo || (await nextRollNo(input.courseId, admissionDate));
     try {
       await prisma.user.create({
         data: {
@@ -201,6 +221,7 @@ async function createStudent__impl(formData: FormData) {
       if (!isUniqueViolation(error) || attempt === 5) throw error;
       const emailTaken = await accountByEmail(input.email);
       if (emailTaken) redirect("/admin/students?error=email");
+      if (oldRollNo) redirect("/admin/students?error=rollTaken");
     }
   }
 
@@ -278,7 +299,9 @@ async function updateStudent__impl(formData: FormData) {
       : {}),
   };
 
-  const courseChanged = student.courseId !== input.courseId;
+  // An old roll number that the student brought along stays the same in every course.
+  const ours = student.admissionNo.startsWith(`${await instituteCode()}-`);
+  const courseChanged = ours && student.courseId !== input.courseId;
   let newRollNo = courseChanged ? await nextRollNo(input.courseId) : null;
 
   for (let attempt = 1; attempt <= 5; attempt++) {
@@ -399,6 +422,7 @@ async function importStudents__impl(formData: FormData) {
     guardianName: col("guardianname", "guardian"),
     guardianPhone: col("guardianphone", "guardiancontact"),
     address: col("address"),
+    rollNo: col("rollno", "rollnumber", "roll", "oldrollnumber"),
   };
   if (ix.name === -1 || ix.email === -1) {
     redirect("/admin/students?error=csvheader");
@@ -423,6 +447,7 @@ async function importStudents__impl(formData: FormData) {
 
   const errors: string[] = [];
   const seen = new Set<string>();
+  const rolls = new Set((await prisma.student.findMany({ select: { admissionNo: true } })).map((s) => s.admissionNo));
   const valid: { row: string[]; line: number }[] = [];
 
   dataRows.forEach((row, idx) => {
@@ -472,6 +497,16 @@ async function importStudents__impl(formData: FormData) {
       errors.push(`Row ${line}: invalid guardian phone number`);
       return;
     }
+    const oldRollNo = normalizeRollInput(cell(row, ix.rollNo));
+    if (oldRollNo && !isValidRollFormat(oldRollNo)) {
+      errors.push(`Row ${line}: the roll number may only have letters, numbers, - and /`);
+      return;
+    }
+    if (oldRollNo && rolls.has(oldRollNo)) {
+      errors.push(`Row ${line}: roll number ${oldRollNo} is already used`);
+      return;
+    }
+    if (oldRollNo) rolls.add(oldRollNo);
     seen.add(email);
     valid.push({ row, line });
   });
@@ -485,7 +520,8 @@ async function importStudents__impl(formData: FormData) {
 
     try {
       const password = await bcrypt.hash(cell(row, ix.password), 10);
-      let rollNo = await nextRollNo(courseId);
+      const oldRollNo = normalizeRollInput(cell(row, ix.rollNo));
+      let rollNo = oldRollNo || (await nextRollNo(courseId));
 
       for (let attempt = 1; attempt <= 5; attempt++) {
         try {
@@ -512,7 +548,7 @@ async function importStudents__impl(formData: FormData) {
           imported++;
           break;
         } catch (error) {
-          if (!isUniqueViolation(error) || attempt === 5) throw error;
+          if (!isUniqueViolation(error) || attempt === 5 || oldRollNo) throw error;
           rollNo = await nextRollNo(courseId);
         }
       }

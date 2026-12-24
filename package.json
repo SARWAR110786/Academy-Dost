@@ -14,7 +14,7 @@
     "db:generate": "prisma generate",
     "db:migrate": "prisma migrate dev",
     "db:deploy": "prisma migrate deploy",
-    "institute:new": "tsx prisma/new-institute.ts",
+    "owner:new": "tsx prisma/new-owner.ts",
     "db:studio": "prisma studio"
   },
   "dependencies": {
