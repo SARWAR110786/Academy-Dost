@@ -1,4 +1,4 @@
-import { Logo, Mascot } from "@/components/logo";
+import { Logo, MascotAtWork } from "@/components/logo";
 import { INSTITUTE } from "@/lib/institute";
 import { FEATURES, LOGINS, QUESTIONS, SCREENS, SIZES, STEPS, SWAPS, VIDEOS } from "./content";
 
@@ -26,21 +26,25 @@ export default function Home() {
           <div className="wrap">
             <h1>Run your whole institute from one portal</h1>
             <p>Students, fees, attendance, tests and results in one place. Your staff do less paperwork, and you see everything from your phone.</p>
-            <div className="acts"><a className="btn white" href="#demo">Get a free demo</a><a className="btn line" href="#videos"><Play />Watch it work</a></div>
+            <div className="acts"><a className="btn" href="#demo">Get a free demo</a><a className="btn line" href="#videos"><Play />Watch it work</a></div>
           </div>
-          <div className="stage wrap">
-            <Mascot onBlue className="friend" />
-            <div className="tabs" role="tablist" aria-label="Pages of the portal">{SCREENS.map((s, i) => <button key={s.id} role="tab" type="button" id={`t-${s.id}`} aria-controls={`p-${s.id}`} aria-selected={i === 0} tabIndex={i ? -1 : 0}>{s.tab}</button>)}</div>
-            <div className="screen">
-              {SCREENS.map((s, i) => (
-                <div key={s.id} role="tabpanel" id={`p-${s.id}`} aria-labelledby={`t-${s.id}`} hidden={i > 0}>
-                  <picture>
-                    <source media="(max-width:700px)" srcSet={`/site/${s.image}-phone.webp`} width={780} height={1240} />
+          <div className="desk">
+            <div className="stage wrap" data-show={SCREENS[0].id}>
+              <MascotAtWork className="friend" />
+              <div className="tabs" role="tablist" aria-label="Pages of the portal">{SCREENS.map((s, i) => <button key={s.id} role="tab" type="button" id={`t-${s.id}`} aria-controls={`p-${s.id}`} aria-selected={i === 0} tabIndex={i ? -1 : 0}>{s.tab}</button>)}</div>
+              <div className="screen">
+                {SCREENS.map((s, i) => (
+                  <div key={s.id} role="tabpanel" id={`p-${s.id}`} aria-labelledby={`t-${s.id}`} hidden={i > 0}>
+                    <picture>
+                      <source media="(max-width:700px)" srcSet={`/site/${s.image}-phone.webp`} width={780} height={1240} />
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img src={`/site/${s.image}.webp`} alt={s.alt} width={1700} height={1020} loading={i ? "lazy" : "eager"} />
+                    </picture>
                     {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img src={`/site/${s.image}.webp`} alt={s.alt} width={1700} height={1020} loading={i ? "lazy" : "eager"} />
-                  </picture>
-                </div>
-              ))}
+                    <img className="phone" src={`/site/${s.image}-phone.webp`} alt="" width={780} height={1240} loading={i ? "lazy" : "eager"} />
+                  </div>
+                ))}
+              </div>
             </div>
           </div>
         </section>

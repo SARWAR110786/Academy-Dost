@@ -14,7 +14,7 @@ const DOST = "M519.1 373.4Q519.1 383.2 514.3 388.1Q509.4 393 501.8 393Q500.4 393
 export function Mascot({ className, onBlue }: { className?: string; onBlue?: boolean }) {
   return (
     <svg className={className} viewBox="284 216 674 742" aria-hidden="true">
-      <Friend body={onBlue ? "#85bdfb" : "#0a5fe0"} tassel={onBlue ? "#ffffff" : "#0a5fe0"} />
+      <Friend body={onBlue ? "#8db6ff" : "#1463ff"} tassel={onBlue ? "#ffffff" : "#1463ff"} />
     </svg>
   );
 }
@@ -24,12 +24,30 @@ export function Logo({ className = "h-11 w-auto", onDark, onBlack }: { className
   onDark ||= onBlack;
   return (
     <svg className={className} viewBox={onBlack ? "110 104 830 372" : "166 138 774 304"} role="img" aria-label="Academy Dost">
-      {onBlack && <rect x="110" y="104" width="340" height="372" rx="72" fill="#0a5fe0" />}
+      {onBlack && <rect x="110" y="104" width="340" height="372" rx="72" fill="#1463ff" />}
       <g transform={onBlack ? "translate(45 68) scale(0.378)" : "translate(52.14 52.93) scale(0.4043)"}>
-        <Friend body={onDark ? "#85bdfb" : "#0a5fe0"} tassel={onDark ? "#ffffff" : "#0a5fe0"} />
+        <Friend body={onDark ? "#8db6ff" : "#1463ff"} tassel={onDark ? "#ffffff" : "#1463ff"} />
       </g>
       <path d={ACADEMY} fill={onDark ? "#ffffff" : "#0b0d12"} />
-      <path d={DOST} fill={onDark ? "#85bdfb" : "#0a5fe0"} />
+      <path d={DOST} fill={onDark ? "#8db6ff" : "#1463ff"} />
+    </svg>
+  );
+}
+
+const PAPER = <path d="M850 292h126a12 12 0 0 1 12 12v176a12 12 0 0 1-12 12H850a12 12 0 0 1-12-12V304a12 12 0 0 1 12-12Z" fill="#fff" stroke="#0b0d12" strokeWidth="17" strokeLinejoin="round" />;
+
+/** The friend of the first screen. He holds up what the chosen page is about; site.css shows one thing at a time. */
+export function MascotAtWork({ className }: { className?: string }) {
+  const ink = { fill: "none", stroke: "#0b0d12", strokeLinecap: "round", strokeLinejoin: "round" } as const;
+  return (
+    <svg className={className} viewBox="284 216 762 742" aria-hidden="true">
+      <g className="holds">
+        <g data-hold="fees">{PAPER}<path d="M838 304a12 12 0 0 1 12-12h126a12 12 0 0 1 12 12v32H838Z" fill="#1463ff" stroke="#0b0d12" strokeWidth="17" strokeLinejoin="round" /><path d="M868 372h52M868 404h88" strokeWidth="13" {...ink} /></g>
+        <g data-hold="attendance">{PAPER}<path d="m872 384 30 30 54-62" fill="none" stroke="#1463ff" strokeWidth="24" strokeLinecap="round" strokeLinejoin="round" /></g>
+        <g data-hold="results"><path d="M860 296h106v52c0 38-20 64-53 64s-53-26-53-64Z" fill="#1463ff" stroke="#0b0d12" strokeWidth="17" strokeLinejoin="round" /><path d="M860 316h-30c0 36 12 54 38 58M966 316h30c0 36-12 54-38 58M913 412v40" strokeWidth="17" {...ink} /><path d="M878 462h70" strokeWidth="26" {...ink} /></g>
+        <g data-hold="reports">{PAPER}<path d="M876 418v-34M913 418v-66M950 418v-94" fill="none" stroke="#1463ff" strokeWidth="22" strokeLinecap="round" /></g>
+      </g>
+      <Friend body="#1463ff" tassel="#1463ff" />
     </svg>
   );
 }

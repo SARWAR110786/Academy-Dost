@@ -12,9 +12,16 @@
     const tabs = $$("[role=tab]", list);
     const show = (t, focus) => {
       tabs.forEach((x) => { const on = x === t; x.setAttribute("aria-selected", on); x.tabIndex = on ? 0 : -1; document.getElementById(x.getAttribute("aria-controls")).hidden = !on; });
+      const stage = list.closest("[data-show]"); if (stage) stage.dataset.show = t.id.slice(2);
       if (focus) t.focus({ preventScroll: true });
-      list.scrollTo({ left: t.offsetLeft - (list.clientWidth - t.offsetWidth) / 2, behavior: "smooth" });
+      if (list.scrollWidth > list.clientWidth) list.scrollTo({ left: t.offsetLeft - (list.clientWidth - t.offsetWidth) / 2, behavior: "smooth" });
     };
+    // The first screen shows its pages by itself, once, until somebody touches it.
+    if (list.closest("[data-show]") && matchMedia("(prefers-reduced-motion:no-preference)").matches) {
+      const stage = list.closest("[data-show]"); let i = 0;
+      const next = setInterval(() => { if (document.hidden || stage.matches(":hover") || stage.getBoundingClientRect().bottom < 0) return; i += 1; show(tabs[i % tabs.length]); if (i >= tabs.length) clearInterval(next); }, 3200);
+      ["pointerdown", "keydown", "focusin"].forEach((e) => stage.addEventListener(e, () => clearInterval(next), { once: true }));
+    }
     tabs.forEach((t, i) => { t.onclick = () => show(t); t.onkeydown = (e) => { const d = { ArrowRight: 1, ArrowLeft: -1 }[e.key]; if (d) { e.preventDefault(); show(tabs[(i + d + tabs.length) % tabs.length], true); } }; });
   });
 
