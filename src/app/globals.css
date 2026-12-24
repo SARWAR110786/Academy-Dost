@@ -1009,3 +1009,9 @@ dialog::backdrop {
     min-height: 3rem;
   }
 }
+
+/* The installed app opens on the login page and shows nothing of the website. */
+@media (display-mode: standalone), (display-mode: fullscreen), (display-mode: minimal-ui) {
+  .web-only { display: none !important; }
+  .app-still { pointer-events: none; }
+}

@@ -1,9 +1,12 @@
-import { Logo, MascotAtWork } from "@/components/logo";
+import { Bell, ChartNoAxesColumn, Check, Eye, FileText, Link2, ListChecks, Smartphone, Trophy, User, Users, WalletCards } from "lucide-react";
+import { Logo, Mascot, MascotAtWork } from "@/components/logo";
 import { INSTITUTE } from "@/lib/institute";
-import { FEATURES, LOGINS, QUESTIONS, SCREENS, SIZES, STEPS, SWAPS, VIDEOS } from "./content";
+import { FEATURES, LOGINS, QUESTIONS, REGISTERS, SIZES, STEPS, VIDEOS } from "./content";
 
-const MENU = [["Features", "#features"], ["Demo videos", "#videos"], ["Price", "#price"], ["About", "#about"], ["Questions", "#questions"]];
+const MENU = [["Features", "#features"], ["Demo videos", "#videos"], ["The app", "#app"], ["Price", "#price"], ["Questions", "#questions"]];
 const PDF = "/site/academy-dost.pdf";
+const HELLO = "Assalam o alaikum. I want to know about Academy Dost for my institute. Please show me a demo and tell me the price.";
+const ICONS = { users: Users, user: User, file: FileText, check: Check, bell: Bell, phone: Smartphone, quiz: ListChecks, trophy: Trophy, link: Link2, chart: ChartNoAxesColumn, eye: Eye };
 const chat = (text: string) => `${INSTITUTE.whatsapp}?text=${encodeURIComponent(text)}`;
 
 export default function Home() {
@@ -24,58 +27,51 @@ export default function Home() {
       <main id="main">
         <section className="hero" id="top">
           <div className="wrap">
-            <h1>Run your whole institute from one portal</h1>
-            <p>Students, fees, attendance, tests and results in one place. Your staff do less paperwork, and you see everything from your phone.</p>
-            <div className="acts"><a className="btn" href="#demo">Get a free demo</a><a className="btn line" href="#videos"><Play />Watch it work</a></div>
-          </div>
-          <div className="desk">
-            <div className="stage wrap" data-show={SCREENS[0].id}>
-              <MascotAtWork className="friend" />
-              <div className="tabs" role="tablist" aria-label="Pages of the portal">{SCREENS.map((s, i) => <button key={s.id} role="tab" type="button" id={`t-${s.id}`} aria-controls={`p-${s.id}`} aria-selected={i === 0} tabIndex={i ? -1 : 0}>{s.tab}</button>)}</div>
-              <div className="screen">
-                {SCREENS.map((s, i) => (
-                  <div key={s.id} role="tabpanel" id={`p-${s.id}`} aria-labelledby={`t-${s.id}`} hidden={i > 0}>
-                    <picture>
-                      <source media="(max-width:700px)" srcSet={`/site/${s.image}-phone.webp`} width={780} height={1240} />
-                      {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img src={`/site/${s.image}.webp`} alt={s.alt} width={1700} height={1020} loading={i ? "lazy" : "eager"} />
-                    </picture>
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img className="phone" src={`/site/${s.image}-phone.webp`} alt="" width={780} height={1240} loading={i ? "lazy" : "eager"} />
-                  </div>
-                ))}
-              </div>
+            <div className="say">
+              <h1>Your whole institute in your hand</h1>
+              <p>Fees, attendance, tests and results in one app for the admin, teachers and students.</p>
+              <div className="acts"><a className="btn white" href="#demo">Get a free demo</a><a className="btn line" href="#videos"><Play />Watch it work</a></div>
+            </div>
+            <div className="scene">
+              <div className="disc" />
+              <Phone className="one" src="m-a-home" alt="The first page of the admin on a phone: fees, expenses and what is left" first />
+              <Phone className="two" src="m-t-att" alt="A teacher marks the attendance of a class on a phone" first />
+              <Mascot className="friend" />
+              <Chip className="c1" icon={<WalletCards />} title="Fee marked as paid" text="Ali Malik, Rs 3,500" />
+              <Chip className="c2" icon={<Check />} title="Attendance saved" text="7 present, 1 absent" />
+              <Chip className="c3" icon={<Trophy />} title="Quiz marked" text="Hina Malik, 10 out of 10" />
             </div>
           </div>
         </section>
 
-        <section className="swap">
-          <div className="wrap">
-            <h2>Put the registers away</h2>
-            <dl>{SWAPS.map(([a, b]) => <div key={a}><dt>{a}</dt><dd>{b}</dd></div>)}</dl>
-          </div>
-        </section>
-
-        <section className="features" id="features">
-          <div className="wrap">
-            <h2>What it does for you</h2>
-            <p className="lead">Pick a part of your work and see how the portal does it.</p>
-            <div className="picks" role="tablist" aria-label="Parts of the portal">{FEATURES.map((f, i) => <button key={f.piece} role="tab" type="button" id={`m-${f.piece}`} aria-controls={`q-${f.piece}`} aria-selected={i === 0} tabIndex={i ? -1 : 0}>{f.tab}</button>)}</div>
-            {FEATURES.map((f, i) => (
-              <div className="part" key={f.piece} role="tabpanel" id={`q-${f.piece}`} aria-labelledby={`m-${f.piece}`} hidden={i > 0}>
-                <div>
-                  <h3>{f.title}</h3>
-                  <p>{f.say}</p>
-                  <ul>{f.items.map((x) => <li key={x}>{x}</li>)}</ul>
+        <div className="features" id="features">
+          {FEATURES.map((f) => (
+            <section key={f.id} className={`f-${f.id}`}>
+              <div className="wrap">
+                <div className="say">
+                  <h2>{f.title}</h2>
+                  <ul>{f.items.map(([icon, x]) => { const Icon = ICONS[icon]; return <li key={x}><i><Icon /></i>{x}</li>; })}</ul>
                   {f.video && <a className="see" href="#videos" data-play={f.video}><Play />Watch the video</a>}
                 </div>
-                <figure className={f.piece}>
-                  <picture>
-                    {f.piece !== "challan" && <source media="(max-width:700px)" srcSet={`/site/piece-${f.piece}-phone.webp`} />}
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img src={`/site/piece-${f.piece}.webp`} alt={f.alt} />
-                  </picture>
-                </figure>
+                <div className="mock">{MOCKS[f.id]}</div>
+              </div>
+            </section>
+          ))}
+        </div>
+
+        <section className="swap" id="registers">
+          <div className="wrap">
+            <div className="top">
+              <h2>Put the registers away</h2>
+              <div className="picks" role="tablist" aria-label="Registers">{REGISTERS.map((x, i) => <button key={x.id} role="tab" type="button" id={`m-${x.id}`} aria-controls={`q-${x.id}`} aria-selected={i === 0} tabIndex={i ? -1 : 0}>{x.tab}</button>)}</div>
+            </div>
+            {REGISTERS.map((x, i) => (
+              <div className="wipe" key={x.id} role="tabpanel" id={`q-${x.id}`} aria-labelledby={`m-${x.id}`} hidden={i > 0}>
+                <Shot name={`now-${x.id}`} alt={`After: ${x.alt}`} />
+                <div className="was"><Shot name={`was-${x.id}`} alt="Before: a paper register written by hand, with corrections" /></div>
+                <b className="l">Your register</b><b className="r">Academy Dost</b>
+                <span className="bar2"><svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path d="m9 6-6 6 6 6M15 6l6 6-6 6" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" /></svg></span>
+                <input type="range" min="0" max="100" defaultValue="50" aria-label="Drag to compare the paper register with the portal" />
               </div>
             ))}
           </div>
@@ -105,10 +101,26 @@ export default function Home() {
               <h2>Each person gets their own login</h2>
               <dl>{LOGINS.map((l) => <div key={l.role}><dt>{l.role}</dt><dd>{l.text}</dd></div>)}</dl>
             </div>
-            <div className="phones">{LOGINS.map((l) => (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img key={l.role} src={`/site/${l.image}.webp`} alt={`The ${l.role.toLowerCase()} portal on a phone`} width={780} height={1240} loading="lazy" />
-            ))}</div>
+            <div className="phones">{LOGINS.map((l) => <Phone key={l.role} src={l.image} alt={`The ${l.role.toLowerCase()} portal on a phone`} />)}</div>
+          </div>
+        </section>
+
+        <section className="app" id="app">
+          <div className="wrap">
+            <div className="say">
+              <h2>Keep it on your phone</h2>
+              <p className="lead">Install the app and it opens on your login. No website, no menus.</p>
+              <button type="button" className="btn" id="install"><Smartphone />Install the app</button>
+              <p id="installed" role="status" hidden>The app is on this phone. Open it from your home screen.</p>
+              <dl className="steps">
+                <div><dt>Android</dt><dd>Open this page in Chrome, tap the three dots, then <b>Install app</b>.</dd></div>
+                <div><dt>iPhone</dt><dd>Open this page in Safari, tap <b>Share</b>, then <b>Add to Home Screen</b>.</dd></div>
+              </dl>
+            </div>
+            <div className="mock">
+              <div className="ph home" aria-hidden="true"><div>{Array.from({ length: 9 }, (_, i) => <span key={i} />)}{/* eslint-disable-next-line @next/next/no-img-element */}<em><img src="/icons/icon-192.png" alt="" width={192} height={192} />Academy Dost</em>{Array.from({ length: 10 }, (_, i) => <span key={i} />)}</div></div>
+              <Phone className="two" src="m-login" alt="The app opens on the login page" />
+            </div>
           </div>
         </section>
 
@@ -118,7 +130,7 @@ export default function Home() {
               <h2>One price, every feature</h2>
               <p className="lead">There are no locked features. You pay by the number of students, so a small academy pays less than a big one.</p>
               <ul className="ticks"><li>Everything you see on this page</li><li>Logins for all your teachers and students</li><li>Help to start and to bring your student list</li><li>Support on WhatsApp</li></ul>
-              <a className="file" href={PDF} download="Academy-Dost-Pitch.pdf"><b>Download the pitch (PDF)</b> What it is, how it works and how to start, to read later or send to your partner</a>
+              <a className="file" href={PDF} download="Academy-Dost-Pitch.pdf"><b>Download the pitch (PDF)</b> 18 pages with pictures, to read later or send to your partner</a>
             </div>
             <form id="ask-price" data-wa={INSTITUTE.whatsapp}>
               <fieldset><legend>How many students do you have?</legend>
@@ -153,7 +165,7 @@ export default function Home() {
             <div>
               <h2>Get a free demo for your institute</h2>
               <ol>{STEPS.map(([t, x]) => <li key={t}><b>{t}.</b> {x}</li>)}</ol>
-              <p className="direct"><a href={chat("Assalam o alaikum. I want to know about Academy Dost.")}>WhatsApp {INSTITUTE.phone}</a><a href="mailto:theskilltek@gmail.com">theskilltek@gmail.com</a></p>
+              <p className="direct"><a href={chat(HELLO)}>WhatsApp {INSTITUTE.phone}</a><a href="mailto:theskilltek@gmail.com">theskilltek@gmail.com</a></p>
             </div>
             <form id="ask-demo" data-wa={INSTITUTE.whatsapp} noValidate>
               <p role="alert" hidden />
@@ -176,9 +188,46 @@ export default function Home() {
           <a href={PDF} download="Academy-Dost-Pitch.pdf">Download the pitch</a><a href="/login">Login</a><p>© Academy Dost</p>
         </div>
       </footer>
-      <nav className="dock" aria-label="Quick contact"><a className="btn" href="#demo">Free demo</a><a className="btn dark" href={chat("Assalam o alaikum. I want to know about Academy Dost.")}>WhatsApp</a></nav>
+      <a className="wa" href={chat(HELLO)} target="_blank" rel="noopener" aria-label="Chat with us on WhatsApp"><WhatsApp /></a>
     </div>
   );
+}
+
+/** A picture of the real portal in a phone. */
+function Phone({ src, alt, className = "", first }: { src: string; alt: string; className?: string; first?: boolean }) {
+  // eslint-disable-next-line @next/next/no-img-element
+  return <div className={`ph ${className}`}><img src={`/site/${src}.webp`} alt={alt} width={640} height={1385} loading={first ? "eager" : "lazy"} /></div>;
+}
+
+function Win({ src, alt }: { src: string; alt: string }) {
+  // eslint-disable-next-line @next/next/no-img-element
+  return <div className="win"><img src={`/site/${src}.webp`} alt={alt} width={1500} height={938} loading="lazy" /></div>;
+}
+
+function Chip({ icon, title, text, className = "" }: { icon: React.ReactNode; title: string; text: string; className?: string }) {
+  return <div className={`chip ${className}`}><i>{icon}</i><span><b>{title}</b>{text}</span></div>;
+}
+
+function Shot({ name, alt }: { name: string; alt: string }) {
+  return (
+    <picture>
+      <source media="(max-width:700px)" srcSet={`/site/${name}-phone.webp`} width={780} height={1000} />
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src={`/site/${name}.webp`} alt={alt} width={1280} height={800} loading="lazy" draggable={false} />
+    </picture>
+  );
+}
+
+const MOCKS = {
+  fees: <><Win src="w-a-fees" alt="Fee challans of every student with what is paid and what is due" /><Phone src="m-a-paid" alt="A challan on a phone with the Mark as paid button" /><Chip icon={<Check />} title="Marked as paid" text="Rs 3,500" /></>,
+  attendance: <><Phone className="one" src="m-t-att" alt="A teacher marks students present or absent" /><Phone className="two" src="m-s-att" alt="A student sees their own attendance, day by day" /><Chip icon={<Check />} title="Saved" text="The student can see it" /></>,
+  tests: <><Win src="w-a-perf" alt="The ten best students of a course, ranked by quizzes, tests and attendance" /><MascotAtWork className="winner" /></>,
+  admissions: <><Win src="w-a-forms" alt="Admission forms with name, phone, course and status" /><Phone src="m-form" alt="The admission form of the institute on a phone" /><Chip icon={<Bell />} title="New form" text="Waqas Khoso, Web development" /></>,
+  control: <><Win src="w-a-report" alt="Monthly finance report with fees received, expenses and what is left" /><Phone src="m-a-activity" alt="The record of who added, changed or deleted something" /><Chip icon={<Eye />} title="Deleted an expense" text="Adeel Ahmed, 08:55" /></>,
+};
+
+function WhatsApp() {
+  return <svg viewBox="0 0 32 32" aria-hidden="true"><path fill="currentColor" d="M16 3a13 13 0 0 0-11.2 19.6L3 29l6.6-1.7A13 13 0 1 0 16 3Zm0 23.6c-2 0-3.900-.55-5.550-1.550l-.4-.24-3.900 1.020 1.040-3.800-.26-.4A10.600 10.600 0 1 1 16 26.600Zm5.900-7.900c-.32-.16-1.900-.94-2.200-1.050-.3-.1-.5-.16-.72.16-.2.32-.82 1.050-1 1.260-.19.2-.37.24-.7.08-.32-.16-1.360-.5-2.600-1.600a9.700 9.700 0 0 1-1.800-2.230c-.19-.32-.02-.5.14-.66.15-.14.33-.37.490-.56.16-.19.21-.32.32-.53.1-.21.05-.4-.03-.56-.08-.16-.72-1.740-.99-2.380-.26-.62-.52-.54-.72-.55h-.62c-.21 0-.56.08-.85.4-.29.32-1.120 1.090-1.120 2.660s1.150 3.090 1.310 3.300c.16.21 2.260 3.450 5.470 4.840.76.33 1.360.53 1.830.68.77.24 1.470.21 2.020.13.62-.09 1.900-.78 2.170-1.530.27-.75.27-1.390.19-1.530-.08-.13-.29-.21-.61-.37Z" /></svg>;
 }
 
 function Play() {

@@ -1,17 +1,8 @@
 /** Everything the product website says. The same facts are used for the PDF. */
-export const SCREENS = [
-  { id: "overview", tab: "Overview", image: "admin-home", alt: "Admin overview with fees collected, expenses, students and a six month chart" },
-  { id: "fees", tab: "Fees", image: "admin-challans", alt: "Fee challans of every student with what is paid and what is due" },
-  { id: "attendance", tab: "Attendance", image: "teacher-attendance", alt: "A teacher marks students present or absent" },
-  { id: "results", tab: "Performance", image: "admin-performance", alt: "The ten best students of a course, ranked by tests and attendance" },
-  { id: "reports", tab: "Reports", image: "admin-reports", alt: "Monthly finance report with fees received and expenses" },
-];
-
-export const SWAPS = [
-  ["Fee register and paper slips", "Challans for a whole class in one go, as PDF, with bank details and due date"],
-  ["Calling out names, then counting", "One tap marks everyone present. Change only the absent ones"],
-  ["Marks on loose sheets", "Marks entered once. The student sees the result in the portal"],
-  ["Adding up money at the end of the month", "Fees in, expenses out and what is left, ready any day"],
+export const REGISTERS = [
+  { id: "fees", tab: "Fees", alt: "the fee challans of the same students in the portal" },
+  { id: "attendance", tab: "Attendance", alt: "the same class on the attendance page of the portal" },
+  { id: "results", tab: "Marks", alt: "students ranked by the portal" },
 ];
 
 export const VIDEOS = [
@@ -24,17 +15,17 @@ export const VIDEOS = [
 ];
 
 export const FEATURES = [
-  { tab: "Fees", video: "fees", title: "Fees and finance", say: "Issue the challans of a whole course at once. Each student gets a slip with three copies: bank, office and student.", piece: "challan", alt: "A fee challan made by the portal, with student details, bank details and the amount", items: ["Challans for one student or a whole course", "PDF challan with bank details", "Late fee, part payment and unpaid list", "Expenses by type", "Monthly and yearly report", "Download as PDF or CSV"] },
-  { tab: "Attendance", video: "attendance", title: "Classes and attendance", say: "Everyone starts as present. The teacher taps A for the absent ones and saves.", piece: "attendance", alt: "Attendance list with one student marked absent", items: ["Courses with start and end dates", "A teacher for every course", "Daily attendance by course", "Attendance of every student, day by day", "Notices to everyone or one group"] },
-  { tab: "Tests", video: "", title: "Tests and homework", say: "Quizzes, assignments and paper tests come together, so you know your best students in every course.", piece: "results", alt: "Students ranked by tests and attendance", items: ["Question bank and timed quizzes", "Quizzes marked by the portal", "Assignments with files to hand in", "Paper, verbal and practical test marks", "Top students of every course"] },
-  { tab: "Admissions", video: "student", title: "Admissions and students", say: "New students fill in a form online. You call them, admit them and give them a login.", piece: "forms", alt: "Admission forms with name, phone, course and status", items: ["Online admission form", "Student record with guardian and photo ID number", "Automatic roll numbers", "Student list from a CSV file", "Active, passed out and dropout status", "Check a student or certificate by roll number"] },
-  { tab: "Control", video: "", title: "Control and safety", say: "If someone deletes an entry or changes a fee, you see who did it and when.", piece: "activity", alt: "Record of who marked a fee as paid, saved attendance and deleted an expense", items: ["Separate login for each person", "Everyone sees only their own pages", "Record of who added, changed or deleted something", "A question before anything is saved or deleted"] },
-];
+  { id: "fees", title: "Collect fees on time", video: "fees", items: [["users", "Challans for a whole course"], ["file", "PDF slip with three copies"], ["check", "Mark as paid in two taps"], ["bell", "List of who has not paid"]] },
+  { id: "attendance", title: "Attendance in a few taps", video: "attendance", items: [["check", "Everyone present, with one tap"], ["user", "Change only the absent ones"], ["phone", "The student sees it"]] },
+  { id: "tests", title: "Know your best students", video: "", items: [["quiz", "Quizzes marked by the portal"], ["file", "Homework with files"], ["trophy", "Top students of every course"]] },
+  { id: "admissions", title: "Admissions start online", video: "student", items: [["link", "Your own form link"], ["bell", "New forms in one list"], ["user", "Roll number made for you"]] },
+  { id: "control", title: "See where the money went", video: "report", items: [["chart", "Fees in, expenses out"], ["file", "Report as PDF or CSV"], ["eye", "Who changed or deleted what"]] },
+] as const;
 
 export const LOGINS = [
-  { role: "Admin", line: "Runs the institute", text: "Students, teachers, courses, fees, expenses, reports and settings.", image: "admin-home-phone" },
-  { role: "Teacher", line: "Runs the class", text: "Attendance, quizzes, assignments and marks of their own courses.", image: "teacher-attendance-phone" },
-  { role: "Student", line: "Follows the class", text: "Fee slips, attendance, results, homework and notices.", image: "student-home-phone" },
+  { role: "Admin", line: "Runs the institute", text: "Students, courses, fees and reports.", image: "m-a-home" },
+  { role: "Teacher", line: "Runs the class", text: "Attendance, quizzes, homework and marks.", image: "m-t-att" },
+  { role: "Student", line: "Follows the class", text: "Fee slips, results and homework.", image: "m-s-home" },
 ];
 
 export const STEPS = [

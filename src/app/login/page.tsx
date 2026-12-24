@@ -9,6 +9,7 @@ import { LoginForm } from "./LoginForm";
 
 export const metadata = { title: "Sign in | Academy Dost" };
 
+// "web-only" things are not shown in the installed app: there people see the login and nothing else.
 const link = "font-semibold underline decoration-2 underline-offset-4";
 
 export default function LoginPage() {
@@ -16,8 +17,8 @@ export default function LoginPage() {
     <main className="site bg-brand-700 on-dark relative h-dvh [@media(max-height:480px)]:h-auto overflow-clip text-lg text-white">
       <div className="relative mx-auto flex h-dvh [@media(max-height:480px)]:h-auto max-w-[1500px] flex-col px-4 sm:px-8 lg:px-12">
         <header className="flex shrink-0 items-center justify-between gap-4 py-2.5 lg:py-3.5">
-          <Link href="/" aria-label={`${INSTITUTE.name} home`} className="flex items-center gap-3 py-2"><Logo onDark className="h-13 w-auto lg:h-15" /></Link>
-          <div className="flex items-center gap-4 lg:gap-6"><SocialIcons /><Link href="/" className={`${link} whitespace-nowrap max-sm:hidden`}>Back to the website</Link></div>
+          <Link href="/" aria-label={`${INSTITUTE.name} home`} className="app-still flex items-center gap-3 py-2"><Logo onDark className="h-13 w-auto lg:h-15" /></Link>
+          <div className="web-only flex items-center gap-4 lg:gap-6"><SocialIcons /><Link href="/" className={`${link} whitespace-nowrap max-sm:hidden`}>Back to the website</Link></div>
         </header>
         <div className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)] items-center gap-12 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)] lg:gap-16">
             <div className="hidden lg:block">
@@ -30,8 +31,8 @@ export default function LoginPage() {
             <div className="flex h-full min-h-0 items-center">
               <FitScreen className="login-fit mx-auto w-full max-w-[520px]">
               <div id="login-form" className="text-slate-900"><Suspense fallback={null}><LoginForm /></Suspense></div>
-              <p className="relative z-20 mt-4 text-center">New institute? <Link href="/#demo" className={link}>Get a free demo</Link></p>
-              <p className="relative z-20 mt-1 text-center">Forgot your password? <a href={INSTITUTE.whatsapp} className={link}>Ask the office</a></p>
+              <p className="web-only relative z-20 mt-4 text-center">New institute? <Link href="/#demo" className={link}>Get a free demo</Link></p>
+              <p className="web-only relative z-20 mt-1 text-center">Forgot your password? <a href={INSTITUTE.whatsapp} className={link}>Ask the office</a></p>
               </FitScreen>
             </div>
         </div>

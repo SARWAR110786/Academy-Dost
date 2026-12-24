@@ -12,16 +12,9 @@
     const tabs = $$("[role=tab]", list);
     const show = (t, focus) => {
       tabs.forEach((x) => { const on = x === t; x.setAttribute("aria-selected", on); x.tabIndex = on ? 0 : -1; document.getElementById(x.getAttribute("aria-controls")).hidden = !on; });
-      const stage = list.closest("[data-show]"); if (stage) stage.dataset.show = t.id.slice(2);
       if (focus) t.focus({ preventScroll: true });
       if (list.scrollWidth > list.clientWidth) list.scrollTo({ left: t.offsetLeft - (list.clientWidth - t.offsetWidth) / 2, behavior: "smooth" });
     };
-    // The first screen shows its pages by itself, once, until somebody touches it.
-    if (list.closest("[data-show]") && matchMedia("(prefers-reduced-motion:no-preference)").matches) {
-      const stage = list.closest("[data-show]"); let i = 0;
-      const next = setInterval(() => { if (document.hidden || stage.matches(":hover") || stage.getBoundingClientRect().bottom < 0) return; i += 1; show(tabs[i % tabs.length]); if (i >= tabs.length) clearInterval(next); }, 3200);
-      ["pointerdown", "keydown", "focusin"].forEach((e) => stage.addEventListener(e, () => clearInterval(next), { once: true }));
-    }
     tabs.forEach((t, i) => { t.onclick = () => show(t); t.onkeydown = (e) => { const d = { ArrowRight: 1, ArrowLeft: -1 }[e.key]; if (d) { e.preventDefault(); show(tabs[(i + d + tabs.length) % tabs.length], true); } }; });
   });
 
@@ -48,9 +41,16 @@
     send(f, `Assalam o alaikum. I want a free demo of Academy Dost.\nName: ${v("name")}\nInstitute: ${v("institute")}${v("city") ? `\nCity: ${v("city")}` : ""}\nStudents: ${v("size")}`);
   };
 
-  const dock = $(".dock"), hero = $(".hero .acts"), last = $("#demo");
-  new IntersectionObserver((es) => { es.forEach((x) => (x.target.seen = x.isIntersecting)); dock.classList.toggle("on", !hero.seen && !last.seen && scrollY > 200); }).observe(hero);
-  new IntersectionObserver((es) => { es.forEach((x) => (last.seen = x.isIntersecting)); dock.classList.toggle("on", !hero.seen && !last.seen && scrollY > 200); }).observe(last);
+  // The register and the portal: the line follows the hand. It moves once by itself, so people see that it can move.
+  $$(".wipe").forEach((w) => { const r = $("input", w); r.oninput = () => { w.dataset.used = "1"; w.style.setProperty("--at", r.value + "%"); }; });
+  const calm = matchMedia("(prefers-reduced-motion:reduce)").matches, first = $(".wipe");
+  if (!calm) new IntersectionObserver((es, o) => { if (!es[0].isIntersecting) return; o.disconnect(); const r = $("input", first), t0 = performance.now(); const step = (t) => { if (first.dataset.used) return; const k = Math.min(1, (t - t0) / 2200), v = 50 + Math.sin(k * Math.PI * 2) * 32 * (1 - k * .25); first.style.setProperty("--at", v + "%"); r.value = v; if (k < 1) requestAnimationFrame(step); }; requestAnimationFrame(step); }, { threshold: .5 }).observe(first);
+
+  // The app. Chrome lets us open its own install window; other browsers have the two steps on the page.
+  let ask; const install = $("#install"), done = $("#installed");
+  addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); ask = e; });
+  addEventListener("appinstalled", () => { done.hidden = false; install.hidden = true; });
+  install.onclick = async () => { if (ask) { ask.prompt(); await ask.userChoice; ask = null; return; } const s = $(".steps"); s.scrollIntoView({ block: "center", behavior: calm ? "auto" : "smooth" }); s.classList.add("look"); setTimeout(() => s.classList.remove("look"), 1600); };
 
   if (matchMedia("(hover:hover) and (prefers-reduced-motion:no-preference)").matches) {
     const eyes = $$(".friend .ad-eyes");
