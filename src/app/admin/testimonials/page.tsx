@@ -39,7 +39,8 @@ export default async function TestimonialsAdminPage({
 }: {
   searchParams: Promise<Record<string, string | undefined>>;
 }) {
-  const items = await getData();
+  const [items, institute] = await Promise.all([getData(), prisma.institute.findFirst({ select: { slug: true } })]);
+  const slug = institute?.slug ?? "";
   const sp = await searchParams;
   const live = items.filter((t) => t.published).length;
 
@@ -50,7 +51,7 @@ export default async function TestimonialsAdminPage({
         subtitle={`Student video reviews shown on the website, ${live} live, ${items.length - live} hidden`}
         action={
           <>
-          <a href="/testimonials" target="_blank" className="btn-row min-h-11">
+          <a href={`/i/${slug}`} target="_blank" className="btn-row min-h-11">
             View on website <ExternalLink className="h-4 w-4" />
           </a>
             <AddPanel title="Add a story" label="Add story" id="add" notice={sp.error && ERRORS[sp.error] && <Alert tone="error">{ERRORS[sp.error]}</Alert>} open={Boolean(sp.error)}>

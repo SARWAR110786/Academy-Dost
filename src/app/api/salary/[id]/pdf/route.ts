@@ -35,7 +35,11 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
   const logo = await pdfLogo(doc);
   const T = logo ? L + drawLogo(page, logo, L, 478, 96, 46) + 12 : L;
   put(setting?.instituteName ?? user.name, T, 458, { f: bold, size: 20, max: 390 - T });
-  put([setting?.address, setting?.phone].filter(Boolean).join(", "), T, 440, { size: 10, color: GREY, max: 390 - T });
+  // A long address gets two lines instead of being cut.
+  const words = safe([setting?.address, setting?.phone].filter(Boolean).join(", ")).split(" "), room = 390 - T, two = ["", ""];
+  let row = 0;
+  for (const w of words) { const next = `${two[row]} ${w}`.trim(); if (row === 0 && font.widthOfTextAtSize(next, 10) > room) row = 1; two[row] = `${two[row]} ${w}`.trim(); }
+  two.forEach((t, i) => put(t, T, 442 - i * 12, { size: 10, color: GREY, max: room }));
   put("Salary slip", R, 460, { f: bold, size: 15, color: BLUE, right: true });
   put(`${MONTHS[s.month - 1]} ${s.year}`, R, 442, { right: true });
   line(424);

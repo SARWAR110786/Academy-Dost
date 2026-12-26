@@ -221,15 +221,16 @@ async function plan(kind: ImportKind, rows: Row[], date: (s: string) => string |
   if (kind === "employees") {
     const old = new Set((await prisma.staff.findMany({ select: { name: true, phone: true } })).map((s) => `${lower(s.name)}|${s.phone ?? ""}`));
     return sort(rows, (r) => {
-      const name = r.get("name").slice(0, 80), phone = r.get("phone"), fixed = readMoney(r.get("fixed")), profit = readMoney(r.get("profit"));
+      const name = r.get("name").slice(0, 80), phone = r.get("phone"), got = r.get("joined"), joined = got ? date(got) : null, fixed = readMoney(r.get("fixed")), profit = readMoney(r.get("profit"));
       if (name.length < 2) return "Write the name.";
       if (phone && !normalizePhone(phone)) return `${name}: the phone number needs 11 digits.`;
+      if (got && !joined) return `${name}: check the joining date.`;
       if (fixed === null) return `${name}: write the salary as a number.`;
       if (profit === null || profit > 100) return `${name}: the profit share is between 0 and 100.`;
       const key = `${lower(name)}|${phone ? normalizePhone(phone) : ""}`;
       if (old.has(key)) return ALREADY;
       old.add(key);
-      return { name, job: r.get("job").slice(0, 60), phone: phone ? normalizePhone(phone) : null, payFixed: fixed || null, payProfit: profit || null };
+      return { name, job: r.get("job").slice(0, 60), phone: phone ? normalizePhone(phone) : null, joiningDate: joined ? parseDateInput(joined) : null, payFixed: fixed || null, payProfit: profit || null };
     }, async (items) => (await prisma.staff.createMany({ data: items })).count);
   }
 

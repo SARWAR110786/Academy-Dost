@@ -21,7 +21,7 @@ export function LetterForm({ people, institute, today, signer, saved }: { people
   function choose(id: string) {
     const p = people.find((x) => x.id === id);
     setWho((w) => ({ ...w, staffId: id, name: p?.name ?? "", job: p?.job ?? "" }));
-    setD((x) => ({ ...x, salary: p?.salary ? String(p.salary) : "", from: p?.joined ?? "" }));
+    setD((x) => ({ ...x, salary: p?.salary ? String(p.salary) : "", from: p?.joined ?? "", start: p?.joined ?? "" }));
   }
   const set = (key: string, value: string) => setD((x) => ({ ...x, [key]: value }));
 

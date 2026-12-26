@@ -35,10 +35,12 @@ async function saveStaff__impl(f: FormData) {
   const phone = text(f, "phone", 20);
   if (name.length < 2) redirect(`${back}?error=name${edit}`);
   if (phone && !normalizePhone(phone)) redirect(`${back}?error=phone${edit}`);
+  const joined = text(f, "joiningDate", 10);
+  if (joined && (!/^\d{4}-\d{2}-\d{2}$/.test(joined) || joined < "1950" || Number.isNaN(Date.parse(joined)))) redirect(`${back}?error=date${edit}`);
   const [payFixed, payPercent, payPerStudent, payProfit] = [amount(f, "payFixed"), amount(f, "payPercent", 100), amount(f, "payPerStudent"), amount(f, "payProfit", 100)];
   if ([payFixed, payPercent, payPerStudent, payProfit].includes(null)) redirect(`${back}?error=amount${edit}`);
   const data = {
-    name, job: text(f, "job", 60), phone: phone ? normalizePhone(phone) : null, active: f.get("active") !== "no",
+    name, job: text(f, "job", 60), phone: phone ? normalizePhone(phone) : null, active: f.get("active") !== "no", joiningDate: joined ? parseDateInput(joined) : null,
     payFixed: payFixed || null, payPercent: payPercent || null, payPerStudent: payPerStudent || null, payProfit: payProfit || null, countAllStudents: f.get("countAllStudents") === "yes",
   };
   // Only teachers have courses of their own.

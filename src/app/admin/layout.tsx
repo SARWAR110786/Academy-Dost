@@ -1,6 +1,7 @@
 import { DashboardShell, type NavItem } from "@/components/dashboard-shell";
 import { Suspense } from "react";
 import { PlanNotice } from "@/components/plan-notice";
+import { PortalLoading } from "@/components/page-loading";
 import { myBrand } from "@/lib/brand";
 import { requireUser } from "@/lib/guard";
 
@@ -28,11 +29,11 @@ const NAV: NavItem[] = [
   { href: "/admin/settings", label: "Settings", icon: "settings" },
 ];
 
-export default async function AdminLayout({
-  children,
-}: {
-  children: React.ReactNode;
-}) {
+export default function AdminLayout({ children }: { children: React.ReactNode }) {
+  return <Suspense fallback={<PortalLoading path="/admin" />}><Portal>{children}</Portal></Suspense>;
+}
+
+async function Portal({ children }: { children: React.ReactNode }) {
   const user = await requireUser("ADMIN");
   const brand = await myBrand();
   return (

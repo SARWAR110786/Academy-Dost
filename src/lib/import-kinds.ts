@@ -93,6 +93,7 @@ export const IMPORTS: Record<ImportKind, Kind> = {
       { key: "name", name: "Name", also: ["fullname"], need: true, example: "Nadia Khan" },
       { key: "job", name: "Job", example: "Accountant" },
       { key: "phone", name: "Phone", also: ["mobile", "contact"], example: "0300-1234567" },
+      { key: "joined", name: "Joining Date", also: ["joindate", "dateofjoining"], example: "01 Jan 2026" },
       { key: "fixed", name: "Full Salary", also: ["salary", "fullsalaryrs"], example: "30000" },
       { key: "profit", name: "Profit Share", also: ["profitshare", "profit"], example: "", help: "In percent" },
     ],

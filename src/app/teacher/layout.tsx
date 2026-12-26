@@ -1,4 +1,6 @@
+import { Suspense } from "react";
 import { DashboardShell, type NavItem } from "@/components/dashboard-shell";
+import { PortalLoading } from "@/components/page-loading";
 import { myBrand } from "@/lib/brand";
 import { requireUser } from "@/lib/guard";
 
@@ -15,11 +17,11 @@ const NAV: NavItem[] = [
   { href: "/teacher/notices", label: "Notices", icon: "notices" },
 ];
 
-export default async function TeacherLayout({
-  children,
-}: {
-  children: React.ReactNode;
-}) {
+export default function TeacherLayout({ children }: { children: React.ReactNode }) {
+  return <Suspense fallback={<PortalLoading path="/teacher" />}><Portal>{children}</Portal></Suspense>;
+}
+
+async function Portal({ children }: { children: React.ReactNode }) {
   const user = await requireUser("TEACHER");
   const brand = await myBrand();
   return (

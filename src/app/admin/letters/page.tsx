@@ -33,7 +33,7 @@ export default async function LettersPage({ searchParams }: { searchParams: Prom
     prisma.setting.findFirst({ select: { instituteName: true } }),
     prisma.letterhead.findFirst({ select: { fileName: true, useOwn: true, topCm: true, bottomCm: true } }),
   ]);
-  const people: Person[] = [...staff.map((s) => ({ id: s.id, name: s.teacher?.user.name ?? s.name, job: s.job || (s.teacherId ? "Teacher" : ""), salary: s.payFixed, joined: s.teacher?.joiningDate ? dateInputValue(s.teacher.joiningDate) : "" })),
+  const people: Person[] = [...staff.map((s) => ({ id: s.id, name: s.teacher?.user.name ?? s.name, job: s.job || (s.teacherId ? "Teacher" : ""), salary: s.payFixed, joined: s.joiningDate ?? s.teacher?.joiningDate ? dateInputValue((s.joiningDate ?? s.teacher?.joiningDate)!) : "" })),
     // Teachers whose pay is not set yet
     ...teachers.map((t) => ({ id: `t:${t.id}`, name: t.user.name, job: "Teacher", salary: null, joined: t.joiningDate ? dateInputValue(t.joiningDate) : "" }))].sort((a, b) => a.name.localeCompare(b.name));
   const error = sp.error ? ERRORS[sp.error] : undefined;

@@ -321,6 +321,7 @@ model Staff {
   name          String
   job           String   @default("")
   phone         String?
+  joiningDate   DateTime?
   active        Boolean  @default(true)
   payFixed      Float?   // rupees a month
   payPercent    Float?   // % of the fees received from the teacher's own courses
