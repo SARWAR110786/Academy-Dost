@@ -16,7 +16,7 @@ const NAV: NavItem[] = [
   { href: "/admin/performance", label: "Performance", icon: "performance" },
   {
     href: "/admin/challans",
-    label: "Finance", quick: true,
+    label: "HR/Finance", quick: true,
     icon: "finance",
     group: "Office",
     match: ["/admin/challans", "/admin/expenses", "/admin/salaries", "/admin/reports"],
