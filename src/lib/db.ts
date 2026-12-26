@@ -4,7 +4,10 @@ import { PrismaPg } from "@prisma/adapter-pg";
 const globalForPrisma = globalThis as unknown as { db?: InstanceType<typeof PrismaClient> };
 
 function createClient() {
-  return new PrismaClient({ adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL as string }) });
+  return new PrismaClient({ adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL as string }),
+    // When a whole class opens a quiz together, they wait in line instead of getting an error after two seconds.
+    transactionOptions: { maxWait: 30_000, timeout: 30_000 },
+  });
 }
 
 /**
