@@ -52,8 +52,7 @@ export default async function PeoplePage({ searchParams }: { searchParams: Promi
 
   return (
     <div>
-      <FinanceTabs active="salaries" />
-      <p className="mb-2"><Link href="/admin/salaries" className="font-semibold text-brand-700 underline underline-offset-4">Back to salaries</Link></p>
+      <FinanceTabs active="people" />
       <PageHeader
         title="People and pay"
         subtitle="Your teachers are here already. Add other employees, like an accountant or a guard."

@@ -41,7 +41,7 @@ export default async function SalariesPage({ searchParams }: { searchParams: Pro
       <PageHeader
         title="Salaries"
         subtitle={m.approvedAt ? `${m.label}, approved on ${formatDate(m.approvedAt)}${m.approvedBy ? ` by ${m.approvedBy}` : ""}` : `${m.label}, not approved yet`}
-        action={<><a href={`/api/export/salaries?year=${year}`} className="btn-row">Export CSV</a><Link href="/admin/salaries/people"><Button type="button" variant="secondary">People and pay</Button></Link></>}
+        action={<a href={`/api/export/salaries?year=${year}`} className="btn-row">Export CSV</a>}
       />
       {error && !editing && !paying && <Alert tone="error">{error}</Alert>}
       {sp.saved && <Alert tone="success">Saved.</Alert>}
