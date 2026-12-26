@@ -30,7 +30,7 @@ export default async function IssuedPage({ searchParams }: { searchParams: Promi
         {batches.map((b) => {
           const one = b.length === 1 ? b[0] : null, head = b[0];
           return (
-            <Card key={head.batch} id={head.batch}>
+            <Card key={head.batch}>
               <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 px-5 py-4">
                 <div className="min-w-0"><h2 className="text-lg font-semibold text-slate-900">{head.title}</h2><p className="text-slate-600">{one ? `${one.student.user.name}, ${one.student.admissionNo}` : people(b.length)}, {formatDate(head.date)}</p></div>
                 <div className="flex flex-wrap items-center gap-2">
