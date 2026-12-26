@@ -19,7 +19,7 @@ const NAV: NavItem[] = [
     label: "HR/Finance", quick: true,
     icon: "finance",
     group: "Office",
-    match: ["/admin/challans", "/admin/expenses", "/admin/salaries", "/admin/reports"],
+    match: ["/admin/challans", "/admin/expenses", "/admin/salaries", "/admin/letters", "/admin/reports"],
   },
   { href: "/admin/notices", label: "Notices", icon: "notices" },
   { href: "/admin/testimonials", label: "Student stories", icon: "stories" },

@@ -333,6 +333,7 @@ model Staff {
 
   teacher  Teacher? @relation(fields: [teacherId], references: [id], onDelete: SetNull)
   salaries Salary[]
+  letters  Letter[]
 
   @@unique([instituteId, id])
 }
@@ -364,6 +365,46 @@ model Salary {
 
   @@unique([staffId, year, month])
   @@index([instituteId, year, month])
+}
+
+// ------------------------- EMPLOYEE LETTERS -------------------------
+
+model Letter {
+  id         String   @id @default(cuid())
+  instituteId String @default(dbgenerated("current_setting('app.institute_id'::text, true)"))
+  staffId    String?
+  kind       String   // OFFER, APPOINTMENT, EXPERIENCE, WARNING
+  refNo      String
+  date       DateTime
+  toTitle    String   @default("")
+  toName     String
+  job        String   @default("")
+  subject    String
+  body       String
+  signName   String
+  signJob    String   @default("")
+  /// What was typed in the form, so it can be opened again
+  details    Json?
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  staff Staff? @relation(fields: [staffId], references: [id], onDelete: SetNull)
+
+  @@unique([instituteId, refNo])
+  @@index([instituteId, date])
+  @@index([staffId])
+}
+
+// One page as PDF or JPG that the institute uploaded. Without it, src/lib/letter-pdf.ts draws one.
+model Letterhead {
+  instituteId String   @id @default(dbgenerated("current_setting('app.institute_id'::text, true)"))
+  data        Bytes
+  type        String   // pdf, jpg
+  fileName    String   @default("")
+  useOwn      Boolean  @default(true)
+  topCm       Float    @default(5)
+  bottomCm    Float    @default(3)
+  updatedAt   DateTime @updatedAt
 }
 
 // ------------------------- CONTENT -------------------------

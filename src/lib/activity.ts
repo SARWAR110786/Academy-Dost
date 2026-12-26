@@ -7,6 +7,7 @@ export const AREAS = {
   fees: "Fees",
   expenses: "Expenses",
   salaries: "Salaries",
+  letters: "Employee letters",
   students: "Students",
   teachers: "Teachers",
   courses: "Courses",
@@ -109,6 +110,14 @@ export const salaryPaid: Describe = async (f) => {
   const s = await prisma.salary.findUnique({ where: { id: text(f, "id") } });
   return s && { area: "salaries", action: "Paid a salary", subject: `${s.name}, ${monthOf(s.year, s.month)}`, detail: text(f, "method") || null, amount: Number(f.get("amount")) || null };
 };
+
+// ---------------------------------------------------------------- employee letters
+export const letterSaved: Describe = (f) => ({ area: "letters", action: text(f, "id") ? "Changed a letter" : "Wrote a letter", subject: `${text(f, "toName")}, ${text(f, "subject")}` });
+export const letterDeleted: Describe = async (f) => {
+  const l = await prisma.letter.findUnique({ where: { id: text(f, "id") }, select: { toName: true, subject: true, refNo: true } });
+  return l && { area: "letters", action: "Deleted a letter", subject: `${l.toName}, ${l.subject}`, detail: l.refNo, removed: true };
+};
+export const letterheadSaved: Describe = (f) => ({ area: "letters", action: "Changed the letterhead", subject: (f.get("file") as File | null)?.size ? "New file" : "Settings" });
 
 // ---------------------------------------------------------------- people and courses
 export const studentAdded: Describe = (f) => ({ area: "students", action: "Added a student", subject: text(f, "name"), detail: text(f, "email") });

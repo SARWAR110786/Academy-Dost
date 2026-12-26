@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useRef } from "react";
-import { BarChart3, FileText, Receipt, Users, Wallet } from "lucide-react";
+import { BarChart3, FileText, Mail, Receipt, Users, Wallet } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 const TABS = [
@@ -10,6 +10,7 @@ const TABS = [
   { key: "expenses", href: "/admin/expenses", label: "Expenses", icon: Receipt },
   { key: "salaries", href: "/admin/salaries", label: "Salaries", icon: Wallet },
   { key: "people", href: "/admin/salaries/people", label: "People and pay", icon: Users },
+  { key: "letters", href: "/admin/letters", label: "Employee letters", icon: Mail },
   { key: "reports", href: "/admin/reports", label: "Monthly report", icon: BarChart3 },
 ] as const;
 

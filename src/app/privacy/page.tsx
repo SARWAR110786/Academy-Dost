@@ -13,7 +13,7 @@ export const metadata: Metadata = {
 const TEXT: [string, string[]][] = [
   ["Who owns the records", ["Each institute owns its own records. We store them so the institute can use the portal."]],
   ["What we keep", [
-    "Names, phone numbers, emails, CNIC numbers, dates of birth, addresses, guardian details, courses, attendance, marks, homework files, quizzes, fees, salaries and notices. We also keep a list of who added, changed or deleted something. Passwords are stored scrambled, so nobody can read them.",
+    "Names, phone numbers, emails, CNIC numbers, dates of birth, addresses, guardian details, courses, attendance, marks, homework files, quizzes, fees, salaries, letters to employees and notices. We also keep a list of who added, changed or deleted something. Passwords are stored scrambled, so nobody can read them.",
     "If you ask for a demo, we receive the details you send us on WhatsApp.",
   ]],
   ["Why we keep it", ["To run the portal, give support and manage the institute's plan. We do not sell this information."]],
