@@ -1,5 +1,6 @@
 "use server";
 
+import { PlanEnded } from "@/lib/my-plan";
 import { isKnownNumber } from "@/lib/sign-in-name";
 
 import { guard } from "@/lib/safe-action";
@@ -563,8 +564,9 @@ async function importStudents__impl(formData: FormData) {
           rollNo = await nextRollNo(courseId);
         }
       }
-    } catch {
-      errors.push(`Row ${line}: could not be saved`);
+    } catch (error) {
+      if (error instanceof PlanEnded) throw error;
+      errors.push(/student limit reached/.test(String((error as Error)?.message)) ? `Row ${line}: your plan is full` : `Row ${line}: could not be saved`);
     }
   }
 

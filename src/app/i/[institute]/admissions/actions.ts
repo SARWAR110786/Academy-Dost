@@ -3,6 +3,7 @@
 import { headers } from "next/headers";
 import { instituteBySlug } from "@/lib/account";
 import { asInstitute, prisma } from "@/lib/prisma";
+import { PlanEnded } from "@/lib/my-plan";
 import { rateLimit } from "@/lib/rate-limit";
 import { normalizePhone } from "@/lib/validation";
 
@@ -94,7 +95,8 @@ async function save(
       },
     });
     return { ok: true };
-  } catch {
+  } catch (error) {
+    if (error instanceof PlanEnded) return { error: "This admission form is closed." };
     return { error: "Something went wrong. Please try again later." };
   }
 }

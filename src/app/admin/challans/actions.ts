@@ -6,6 +6,7 @@ import { recorded, challanIssued, challanPaid, challanDeleted } from "@/lib/acti
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { prisma } from "@/lib/prisma";
+import { planOf } from "@/lib/my-plan";
 import { requireUser } from "@/lib/guard";
 import { parseDateInput } from "@/lib/utils";
 import { monthName, nextChallanNo, payableAmount } from "@/lib/challan";
@@ -183,8 +184,8 @@ async function deleteChallan__impl(formData: FormData) {
 
 /** Notes that the office opened a reminder for this student, so nobody is messaged twice by mistake. */
 export async function noteReminder(studentId: string) {
-  await requireUser("ADMIN");
-  if (typeof studentId !== "string") return;
+  const user = await requireUser("ADMIN");
+  if (typeof studentId !== "string" || (await planOf(user.instituteId)).phase === "closed") return;
   await prisma.student.updateMany({ where: { id: studentId }, data: { feeRemindedAt: new Date() } });
   revalidatePath("/admin/challans");
 }

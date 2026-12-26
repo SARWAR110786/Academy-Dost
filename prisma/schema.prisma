@@ -91,6 +91,12 @@ model Institute {
   trialEndsAt  DateTime?
   planId       String?
   studentLimit Int?
+  /// Since when there are more students than the plan allows. PostgreSQL keeps it (see the migration "plans").
+  limitPassedAt DateTime?
+  cancelledAt  DateTime?
+  /// Last day after a cancellation
+  endsAt       DateTime?
+  refundDue    Float?
   createdAt    DateTime        @default(now())
   updatedAt    DateTime        @updatedAt
 
@@ -121,6 +127,7 @@ model InstitutePayment {
   periodStart DateTime
   periodEnd   DateTime
   paidAt      DateTime?
+  planId      String?
   method      String?
   notes       String?
   createdAt   DateTime  @default(now())

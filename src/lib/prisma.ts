@@ -3,6 +3,9 @@ import { connection } from "next/server";
 import type { Prisma } from "@/generated/prisma/client";
 import { getSession } from "@/lib/auth";
 import { db } from "@/lib/db";
+import { mustBeOpen } from "@/lib/my-plan";
+
+const WRITES = /^(create|update|upsert|delete)/;
 
 const chosen = new AsyncLocalStorage<string>();
 
@@ -26,8 +29,9 @@ export async function currentInstituteId(): Promise<string> {
  */
 export const prisma = db.$extends({
   query: {
-    async $allOperations({ args, query }) {
+    async $allOperations({ operation, args, query }) {
       const id = await currentInstituteId();
+      if (WRITES.test(operation)) await mustBeOpen(id);
       const [, result] = await db.$transaction([
         db.$queryRaw`select set_config('app.institute_id', ${id}, true)`,
         query(args) as Prisma.PrismaPromise<unknown>,
@@ -41,6 +45,7 @@ export const prisma = db.$extends({
 /** Several writes that succeed or fail together, in order. */
 export async function inTransaction<T>(steps: (tx: Prisma.TransactionClient) => Prisma.PrismaPromise<T>[]): Promise<T[]> {
   const id = await currentInstituteId();
+  await mustBeOpen(id);
   return db.$transaction(async (tx) => {
     await tx.$queryRaw`select set_config('app.institute_id', ${id}, true)`;
     const done: T[] = [];

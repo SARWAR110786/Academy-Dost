@@ -2,6 +2,8 @@ import { randomInt } from "node:crypto";
 import bcrypt from "bcryptjs";
 import { institutesDb } from "@/lib/institutes-db";
 import { INSTITUTE_CODE_RE } from "@/lib/roll-number";
+import { forgetPlan } from "@/lib/my-plan";
+import { leaving, subscription, upgradePrice, type PlanRow, type SubscriptionInput } from "@/lib/subscription";
 import { normalizePhone } from "@/lib/validation";
 
 /** What the SkillTek admin portal can do here. Every action takes plain text fields and answers with plain data. */
@@ -35,7 +37,8 @@ function readFields(f: Input) {
   if (code === "SK") return "SK is SkillTek's code. Choose another one.";
   if (phone && !normalizePhone(phone)) return "Write a valid phone number, like 0300-1234567.";
   if (limit && !/^[1-9]\d*$/.test(limit)) return "Student limit: write a number, or leave it empty.";
-  return { name, code, city: text(f, "city", 60) || null, phone: phone ? normalizePhone(phone) : null, studentLimit: limit ? Number(limit) : null };
+  const planId = text(f, "planId", 20) || null;
+  return { name, code, planId, city: text(f, "city", 60) || null, phone: phone ? normalizePhone(phone) : null, studentLimit: limit ? Number(limit) : null };
 }
 
 async function freeSlug(name: string): Promise<string> {
@@ -52,23 +55,75 @@ async function studentCounts(): Promise<Map<string, number>> {
   return new Map(rows.map((r) => [r.id, r.n]));
 }
 
+const plans = () => institutesDb().plan.findMany({ orderBy: { position: "asc" } }) as Promise<PlanRow[]>;
+
 async function list(): Promise<Answer> {
-  const [institutes, counts] = await Promise.all([
-    institutesDb().institute.findMany({ orderBy: { createdAt: "desc" }, include: { payments: { orderBy: { periodEnd: "desc" }, take: 1 } } }),
-    studentCounts(),
-  ]);
-  return { institutes: institutes.map(({ payments, ...i }) => ({ ...i, students: counts.get(i.id) ?? 0, paidUntil: payments[0]?.periodEnd ?? null })) };
+  const [institutes, counts, all] = await Promise.all([institutesDb().institute.findMany({ include: { payments: true } }), studentCounts(), plans()]);
+  const rows = institutes.map(({ payments, ...i }) => {
+    const students = counts.get(i.id) ?? 0;
+    const paidUntil = payments.length ? new Date(Math.max(...payments.map((p) => +p.periodEnd))) : null;
+    return { ...i, students, paidUntil, sub: subscription({ ...i, payments, plans: all, students }) };
+  });
+  // Who ends first comes first. Paused institutes and those without an end come last.
+  const rank = (r: (typeof rows)[number]) => (r.status === "SUSPENDED" ? Infinity : r.sub.expiresAt ? +r.sub.expiresAt : Number.MAX_SAFE_INTEGER);
+  return { plans: all, institutes: rows.sort((a, b) => (rank(a) === rank(b) ? a.name.localeCompare(b.name) : rank(a) - rank(b))) };
 }
 
 async function read(f: Input): Promise<Answer> {
   const id = text(f, "id");
-  const [institute, admins, counts, any] = await Promise.all([
-    institutesDb().institute.findUnique({ where: { id }, include: { payments: { orderBy: { periodEnd: "desc" } } } }),
+  const [institute, admins, counts, any, all] = await Promise.all([
+    institutesDb().institute.findUnique({ where: { id }, include: { payments: { orderBy: [{ periodEnd: "desc" }, { periodStart: "desc" }] } } }),
     institutesDb().user.findMany({ where: { instituteId: id, role: "ADMIN" }, orderBy: { createdAt: "asc" }, select: { id: true, name: true, email: true, status: true } }),
     studentCounts(),
     institutesDb().$queryRaw<{ n: number }[]>`select count(*)::int as n from "Student" where "instituteId" = ${id}`,
+    plans(),
   ]);
-  return { institute: institute && { ...institute, admins, students: counts.get(id) ?? 0, codeLocked: any[0].n > 0 } };
+  if (!institute) return { institute: null };
+  const students = counts.get(id) ?? 0;
+  const input = { ...institute, plans: all, students };
+  const sub = subscription(input);
+  const bigger = all.filter((p) => sub.plan && p.position > sub.plan.position).map((p) => ({ id: p.id, name: p.name, price: upgradePrice(input, p) })).filter((p) => p.price !== null);
+  return { plans: all, institute: { ...institute, admins, students, codeLocked: any[0].n > 0, sub, bigger, leaving: institute.cancelledAt ? null : leaving(input) } };
+}
+
+/** One institute with everything its plan is worked out from. */
+async function planInput(id: string): Promise<SubscriptionInput | null> {
+  const [institute, counts, all] = await Promise.all([institutesDb().institute.findUnique({ where: { id }, include: { payments: true } }), studentCounts(), plans()]);
+  return institute && { ...institute, plans: all, students: counts.get(id) ?? 0 };
+}
+
+/** A bigger plan in the middle of the paid time: the difference for the days that are left is saved as a payment. */
+async function upgrade(f: Input): Promise<Answer> {
+  const id = text(f, "id");
+  const input = await planInput(id);
+  const to = input?.plans.find((p) => p.id === text(f, "planId", 20));
+  const price = input && to && upgradePrice(input, to);
+  if (!input || !to || typeof price !== "number") return { error: "This upgrade is not possible now. Save a payment first." };
+  const now = new Date();
+  const end = new Date(Math.max(...input.payments.filter((p) => p.periodStart <= now && p.periodEnd >= now).map((p) => +p.periodEnd)));
+  await institutesDb().$transaction([
+    institutesDb().institutePayment.create({ data: { instituteId: id, amount: price, periodStart: now, periodEnd: end, paidAt: now, planId: to.id, method: text(f, "method", 40) || `Upgrade to ${to.name}` } }),
+    institutesDb().institute.update({ where: { id }, data: { planId: to.id, studentLimit: null } }),
+  ]);
+  forgetPlan(id);
+  return { done: `Moved to ${to.name}.` };
+}
+
+async function cancel(f: Input): Promise<Answer> {
+  const id = text(f, "id");
+  const input = await planInput(id);
+  if (!input || input.cancelledAt) return { error: "This plan is already cancelled." };
+  const { endsAt, refund } = leaving(input);
+  await institutesDb().institute.update({ where: { id }, data: { cancelledAt: new Date(), endsAt, refundDue: refund } });
+  forgetPlan(id);
+  return { done: "Cancelled." };
+}
+
+async function keep(f: Input): Promise<Answer> {
+  const id = text(f, "id");
+  await institutesDb().institute.update({ where: { id }, data: { cancelledAt: null, endsAt: null, refundDue: null } });
+  forgetPlan(id);
+  return { done: "The plan goes on." };
 }
 
 /** Opens an institute: its settings and its first admin login, all or nothing. */
@@ -112,11 +167,14 @@ async function update(f: Input): Promise<Answer> {
   const fields = readFields(f);
   if (typeof fields === "string") return { error: fields };
   const trial = text(f, "trialEndsAt", 10);
+  // An older SkillTek page does not send the plan. Then the plan stays as it is.
+  const { planId, studentLimit, ...rest } = fields;
   try {
     await institutesDb().institute.update({
       where: { id: text(f, "id") },
-      data: { ...fields, ...(/^\d{4}-\d{2}-\d{2}$/.test(trial) ? { trialEndsAt: new Date(`${trial}T23:59:59+05:00`) } : {}) },
+      data: { ...rest, ...("planId" in f ? { planId, studentLimit: null } : { studentLimit }), ...(/^\d{4}-\d{2}-\d{2}$/.test(trial) ? { trialEndsAt: new Date(`${trial}T23:59:59+05:00`) } : {}) },
     });
+    forgetPlan(text(f, "id"));
     return { done: "Saved." };
   } catch (error) {
     if (taken(error) === "code") return { error: `Another institute already uses the code ${fields.code}. Choose another one.` };
@@ -137,17 +195,24 @@ async function addPayment(f: Input): Promise<Answer> {
   const to = new Date(`${text(f, "to", 10)}T23:59:59+05:00`);
   if (!Number.isFinite(amount) || amount <= 0) return { error: "Write the amount in rupees." };
   if (isNaN(+from) || isNaN(+to) || to <= from) return { error: "Check the two dates. The last day must come after the first day." };
+  const now = await institutesDb().institute.findUnique({ where: { id: instituteId }, select: { planId: true, cancelledAt: true } });
+  if (!now) return { error: "This institute was not found." };
+  if (now.cancelledAt) return { error: "This plan is cancelled. Press Keep the plan first." };
   await institutesDb().$transaction([
-    institutesDb().institutePayment.create({ data: { instituteId, amount, periodStart: from, periodEnd: to, paidAt: new Date(), method: text(f, "method", 40) || null } }),
+    institutesDb().institutePayment.create({ data: { instituteId, amount, periodStart: from, periodEnd: to, paidAt: new Date(), planId: now.planId, method: text(f, "method", 40) || null } }),
     // The first payment ends the trial. A paused institute stays paused until it is started again.
     institutesDb().institute.updateMany({ where: { id: instituteId, status: "TRIAL" }, data: { status: "ACTIVE" } }),
   ]);
+  forgetPlan(instituteId);
   return { done: "Payment saved." };
 }
 
 async function deletePayment(f: Input): Promise<Answer> {
-  await institutesDb().institutePayment.deleteMany({ where: { id: text(f, "id") } });
+  const id = text(f, "id");
+  const gone = await institutesDb().institutePayment.findUnique({ where: { id }, select: { instituteId: true } });
+  await institutesDb().institutePayment.deleteMany({ where: { id } });
+  if (gone) forgetPlan(gone.instituteId);
   return { done: "Deleted." };
 }
 
-export const ACTIONS = new Map<string, (f: Input) => Promise<Answer>>(Object.entries({ list, read, create, resetPassword, update, setStatus, addPayment, deletePayment }));
+export const ACTIONS = new Map<string, (f: Input) => Promise<Answer>>(Object.entries({ list, read, create, resetPassword, update, setStatus, addPayment, deletePayment, upgrade, cancel, keep }));

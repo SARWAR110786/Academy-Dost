@@ -4,6 +4,8 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { AlertCircle, X } from "lucide-react";
 
 const MESSAGES: Record<string, string> = {
+  ended: "The plan of this institute has ended. You can view and download everything, but not add or change.",
+  limit: "Your plan is full, so no new student can be added. Please upgrade the plan. Everything else works.",
   duplicate:
     "This already exists — for example the email, CNIC, code or title is already in use. Please change it and try again.",
   notfound: "That item was already removed or changed by someone else. The page has been refreshed.",

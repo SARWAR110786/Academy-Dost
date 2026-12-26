@@ -22,12 +22,15 @@ async function main() {
   const add = (t: string) => { if (order.includes(t)) return; for (const l of links) if (l.a === t) add(l.b); order.push(t); };
   Object.keys(counts).forEach(add);
   await db.query("begin");
+  await db.query('delete from "Plan"'); // the three plans come from the backup
+  await db.query('alter table "Student" disable trigger user'); // the students were already counted
   for (const t of order) {
     const list = rows.get(t) ?? [];
     if (list.length !== counts[t]) throw new Error(`${t}: ${list.length} rows, expected ${counts[t]}`);
     for (const r of list) await db.query(`insert into "${t}" select * from json_populate_record(null::"${t}", $1)`, [r]);
     console.log(t, list.length);
   }
+  await db.query('alter table "Student" enable trigger user');
   await db.query("commit");
   await db.end();
 }

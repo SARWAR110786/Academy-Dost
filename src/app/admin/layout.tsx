@@ -1,4 +1,6 @@
 import { DashboardShell, type NavItem } from "@/components/dashboard-shell";
+import { Suspense } from "react";
+import { PlanNotice } from "@/components/plan-notice";
 import { requireUser } from "@/lib/guard";
 
 const NAV: NavItem[] = [
@@ -37,6 +39,7 @@ export default async function AdminLayout({
       nav={NAV}
       roleLabel="Administrator"
     >
+      <Suspense fallback={null}><PlanNotice /></Suspense>
       {children}
     </DashboardShell>
   );
