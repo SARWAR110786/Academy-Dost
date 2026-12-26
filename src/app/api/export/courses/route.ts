@@ -42,5 +42,5 @@ export async function GET(req: NextRequest) {
   const subtitle = `${courses.length} course${courses.length === 1 ? "" : "s"}`;
   return format === "pdf"
     ? pdfResponse("courses", { title: "Courses", subtitle, headers, rows })
-    : csvResponse("courses", [headers, ...rows]);
+    : csvResponse("courses", [[...headers, "Description"], ...rows.map((r, i) => [...r, courses[i].description])]);
 }

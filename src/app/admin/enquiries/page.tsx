@@ -1,3 +1,4 @@
+import { ImportPanel } from "@/components/import-panel";
 import { connection } from "next/server";
 import { Download, Trash2 } from "lucide-react";
 import { prisma } from "@/lib/prisma";
@@ -116,6 +117,7 @@ export default async function AdmissionsPage() {
       <PageHeader
         title="Admissions"
         subtitle={`${admissions.length} admission form${admissions.length === 1 ? "" : "s"} from the website`}
+        action={<ImportPanel kind="admissions" />}
       />
       {institute && <p className="mb-5 text-base text-slate-700">Your admission form: <a href={`/i/${institute.slug}/admissions`} target="_blank" rel="noopener" className="break-all font-semibold text-brand-600 underline underline-offset-4">/i/{institute.slug}/admissions</a>. Share this link with new students.</p>}
 

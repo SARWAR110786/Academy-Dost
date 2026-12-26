@@ -1,3 +1,4 @@
+import { ImportPanel } from "@/components/import-panel";
 import { AskButton } from "@/components/ask";
 import Link from "next/link";
 import { AddPanel } from "@/components/add-panel";
@@ -117,6 +118,7 @@ export default async function ExpensesPage({
             >
               Export PDF
             </a>
+            <ImportPanel kind="expenses" />
             <AddPanel title="Add an expense" label="Add expense" id="add" notice={sp.error && <Alert tone="error">Title, category, a positive amount and a date are required.</Alert>} open={Boolean(sp.error)}>
         <form action={createExpense} className="grid gap-4 sm:grid-cols-2 ">
           <input type="hidden" name="back" value={back} />

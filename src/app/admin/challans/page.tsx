@@ -1,3 +1,4 @@
+import { ImportPanel } from "@/components/import-panel";
 import { AskButton } from "@/components/ask";
 import Link from "next/link";
 import { AddPanel } from "@/components/add-panel";
@@ -251,6 +252,8 @@ export default async function ChallansPage({
         }
       
         action={
+          <>
+          <ImportPanel kind="challans" />
           <AddPanel title="Issue a fee challan" subtitle="For one student or a whole course" label="Issue challans" id="add" notice={error && <Alert tone="error">{error}</Alert>} open={Boolean(error) && sp.error !== "inuse"}>
         <form action={createChallan} className="grid grid-cols-2 gap-4">
           <div className="col-span-2">
@@ -322,6 +325,7 @@ export default async function ChallansPage({
           </div>
         </form>
       </AddPanel>
+          </>
         }
       />
 

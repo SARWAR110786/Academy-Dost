@@ -1,3 +1,4 @@
+import { ImportPanel } from "@/components/import-panel";
 import Link from "next/link";
 import { connection } from "next/server";
 import { AddPanel } from "@/components/add-panel";
@@ -57,9 +58,10 @@ export default async function PeoplePage({ searchParams }: { searchParams: Promi
         title="People and pay"
         subtitle="Your teachers are here already. Add other employees, like an accountant or a guard."
         action={
+          <><ImportPanel kind="employees" />
           <AddPanel title="Add an employee" subtitle="They get no login. For a teacher, use Teachers." label="Add employee" id="add" open={Boolean(error && !editing)} notice={error && !editing && <Alert tone="error">{error}</Alert>}>
             <form action={saveStaff} className="grid gap-4 sm:grid-cols-2"><Fields teacher={false} /><div className="form-end"><AskButton ask="Add this employee?" yes="Yes, add" review>Add employee</AskButton></div></form>
-          </AddPanel>
+          </AddPanel></>
         }
       />
       {sp.saved && <Alert tone="success">Saved.</Alert>}
