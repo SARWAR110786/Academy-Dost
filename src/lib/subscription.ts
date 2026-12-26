@@ -10,11 +10,12 @@ export type SubscriptionInput = {
   status: "TRIAL" | "ACTIVE" | "SUSPENDED"; trialEndsAt: Date | null; planId: string | null; studentLimit: number | null;
   limitPassedAt: Date | null; cancelledAt: Date | null; endsAt: Date | null; payments: PaymentRow[]; plans: PlanRow[]; students: number;
 };
-/** open: all works. soon: ends within 7 days. grace: ended, all works a few days more. closed: view and download only. */
+/** open: all works. soon: ends within 7 days. grace: a paid plan ended, all works a few days more. closed: view and download only.
+ *  The free trial is one month in total, so it has no extra days: after it, only a saved payment opens the portal again. */
 export type Phase = "open" | "soon" | "grace" | "closed";
 
 /** The same day some months later, in Pakistan time. 31 January and one month is 28 February. */
-function addMonths(d: Date, n: number): Date {
+export function addMonths(d: Date, n: number): Date {
   const p = new Date(d.getTime() + PKT), day = p.getUTCDate();
   p.setUTCDate(1);
   p.setUTCMonth(p.getUTCMonth() + n);
@@ -35,9 +36,9 @@ export function subscription(i: SubscriptionInput, now = new Date()) {
   const limit = plan ? plan.maxStudents : i.studentLimit;
   const run = running(i.payments, now);
   const paidUntil = i.payments.length ? new Date(Math.max(...i.payments.map((p) => +p.periodEnd))) : null;
-  const expiresAt = i.cancelledAt ? i.endsAt : paidUntil ?? (i.status === "TRIAL" ? i.trialEndsAt : null);
+  const expiresAt = i.cancelledAt ? i.endsAt : paidUntil ?? i.trialEndsAt;
   const left = expiresAt ? Math.ceil((+expiresAt - +now) / DAY) : null;
-  const closesAt = expiresAt && (i.cancelledAt ? expiresAt : new Date(+expiresAt + GRACE_DAYS * DAY));
+  const closesAt = expiresAt && (i.cancelledAt || !paidUntil ? expiresAt : new Date(+expiresAt + GRACE_DAYS * DAY));
   const phase: Phase = !expiresAt || left! > 7 ? "open" : now <= expiresAt ? "soon" : now <= closesAt! ? "grace" : "closed";
   const last = [...i.payments].sort((a, b) => +b.periodEnd - +a.periodEnd || +a.periodStart - +b.periodStart)[0];
   const next = limit === null ? null : i.plans.filter((p) => p.maxStudents === null || p.maxStudents > limit).sort((a, b) => a.position - b.position)[0] ?? null;
@@ -61,7 +62,7 @@ export function upgradePrice(i: SubscriptionInput, to: PlanRow, now = new Date()
 export function leaving(i: SubscriptionInput, now = new Date()): { endsAt: Date; refund: number; months: number; paid: number } {
   const ahead = i.payments.filter((p) => p.periodStart > now).reduce((n, p) => n + p.amount, 0);
   const run = running(i.payments, now);
-  if (!run) return { endsAt: i.status === "TRIAL" && i.trialEndsAt && i.trialEndsAt > now ? i.trialEndsAt : now, refund: ahead, months: 0, paid: 0 };
+  if (!run) return { endsAt: i.trialEndsAt && i.trialEndsAt > now ? i.trialEndsAt : now, refund: ahead, months: 0, paid: 0 };
   if (!run.yearly) return { endsAt: run.end, refund: ahead, months: 1, paid: run.on.reduce((n, p) => n + p.amount, 0) };
   let months = 0, used = 0;
   // A started month counts, at the monthly price of the plan the institute had when that month began.

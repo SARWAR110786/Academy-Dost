@@ -3,7 +3,7 @@ import bcrypt from "bcryptjs";
 import { institutesDb } from "@/lib/institutes-db";
 import { INSTITUTE_CODE_RE } from "@/lib/roll-number";
 import { forgetPlan } from "@/lib/my-plan";
-import { leaving, subscription, upgradePrice, type PlanRow, type SubscriptionInput } from "@/lib/subscription";
+import { addMonths, leaving, subscription, upgradePrice, type PlanRow, type SubscriptionInput } from "@/lib/subscription";
 import { RESERVED, SITE_NAME } from "@/lib/site-address";
 import { normalizePhone } from "@/lib/validation";
 
@@ -148,7 +148,7 @@ async function create(f: Input): Promise<Answer> {
     const hash = await bcrypt.hash(password, 10);
     const slug = await freeSlug(fields.name);
     const institute = await institutesDb().$transaction(async (tx) => {
-      const made = await tx.institute.create({ data: { ...fields, slug, status: "TRIAL", trialEndsAt: new Date(Date.now() + 14 * 86_400_000) } });
+      const made = await tx.institute.create({ data: { ...fields, slug, status: "TRIAL", trialEndsAt: addMonths(new Date(), 1) } });
       await tx.$executeRaw`insert into "Setting" ("instituteId", "instituteName", tagline, phone, address, "paymentInstructions", "updatedAt")
         values (${made.id}, ${fields.name}, '', ${fields.phone ?? ""}, ${fields.city ?? ""}, 'Pay online or at any branch, then submit a copy of this challan to the accounts office.', now())`;
       await tx.user.create({ data: { instituteId: made.id, name: adminName, email, password: hash, role: "ADMIN" }, select: { id: true } });
@@ -196,7 +196,11 @@ async function update(f: Input): Promise<Answer> {
 }
 
 async function setStatus(f: Input): Promise<Answer> {
-  await institutesDb().institute.update({ where: { id: text(f, "id") }, data: { status: f.status === "SUSPENDED" ? "SUSPENDED" : "ACTIVE" } });
+  const id = text(f, "id");
+  // Without a payment an institute goes back to its free trial. It never becomes a paying one by itself.
+  const status = f.status === "SUSPENDED" ? "SUSPENDED" : (await institutesDb().institutePayment.count({ where: { instituteId: id } })) ? "ACTIVE" : "TRIAL";
+  await institutesDb().institute.update({ where: { id }, data: { status } });
+  forgetPlan(id);
   return { done: "Saved." };
 }
 

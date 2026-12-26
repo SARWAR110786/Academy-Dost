@@ -13,7 +13,8 @@ export async function PlanNotice() {
   const rows: { urgent: boolean; text: ReactNode; ask: string }[] = [];
   const renew = "I want to renew the Academy Dost plan of my institute.";
 
-  if (p.phase === "closed") rows.push({ urgent: true, ask: renew, text: <><b>Your plan ended on {formatDate(p.expiresAt!)}.</b> You can still view and download everything. Renew to add and change again.</> });
+  if (p.phase === "closed" && !p.billing && !p.cancelled) rows.push({ urgent: true, ask: "I want to choose a plan of Academy Dost for my institute.", text: <><b>Your free month ended on {formatDate(p.expiresAt!)}.</b> Your data is safe, and you can view and download everything. Choose a plan and pay to add and change again.</> });
+  else if (p.phase === "closed") rows.push({ urgent: true, ask: renew, text: <><b>Your plan ended on {formatDate(p.expiresAt!)}.</b> You can still view and download everything. Renew to add and change again.</> });
   else if (p.cancelled && p.expiresAt) rows.push({ urgent: false, ask: "I want to keep using Academy Dost.", text: <><b>Your plan is cancelled.</b> Everything works until {formatDate(p.expiresAt)}. Then you can view and download only.</> });
   else if (p.phase === "grace") rows.push({ urgent: true, ask: renew, text: <><b>Your plan ended on {formatDate(p.expiresAt!)}.</b> Everything works until {formatDate(p.closesAt!)}. After that you can view and download only.</> });
   else if (p.phase === "soon") rows.push({ urgent: false, ask: renew, text: <><b>{p.billing ? "Your plan" : "Your free trial"} ends {p.daysLeft! <= 1 ? "within one day" : `in ${p.daysLeft} days`}, on {formatDate(p.expiresAt!)}.</b> {p.billing ? "Please renew in time." : "Choose a plan to keep working."}</> });
