@@ -243,6 +243,7 @@ export default async function ExpensesPage({
                   {formatCurrency(e.amount)}
                 </td>
                 <td className="px-4 py-3 text-right">
+                  {e.salaryMonth ? <Link href={`/admin/salaries?year=${e.salaryMonth.slice(0, 4)}&month=${Number(e.salaryMonth.slice(5))}`} className="btn-row">Open salaries</Link> : (
                   <ConfirmDelete
                     action={deleteExpense}
                     message={`Delete expense "${e.title}" (${formatCurrency(e.amount)})? This cannot be undone.`}
@@ -255,6 +256,7 @@ export default async function ExpensesPage({
                   >
                     <Trash2 className="h-4 w-4" />
                   </ConfirmDelete>
+                  )}
                 </td>
               </tr>
             ))}

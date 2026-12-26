@@ -1,32 +1,71 @@
 import Image from "next/image";
 import Link from "next/link";
-import { Suspense } from "react";
+import { headers } from "next/headers";
+import { cache, Suspense } from "react";
 import { Logo } from "@/components/logo";
 import { SocialIcons } from "@/components/social-links";
-import { instituteBySlug } from "@/lib/account";
+import { siteBySlug } from "@/lib/brand";
 import { INSTITUTE } from "@/lib/institute";
 import { FitScreen } from "./FitScreen";
 import { LoginForm } from "./LoginForm";
 
-export const metadata = { title: "Sign in | Academy Dost" };
+export async function generateMetadata({ searchParams }: Search) {
+  const site = await thisSite((await searchParams).i);
+  return site ? { title: `Sign in | ${site.name}`, icons: site.logo ? { icon: site.logo } : undefined } : { title: "Sign in | Academy Dost" };
+}
 
 // "web-only" things are not shown in the installed app: there people see the login and nothing else.
 const link = "font-semibold underline decoration-2 underline-offset-4";
 
-/** On an institute's own login link, its name is shown. */
-async function InstituteName({ searchParams }: { searchParams: Promise<{ i?: string | string[] }> }) {
-  const { i } = await searchParams;
-  const institute = typeof i === "string" && i.length <= 80 ? await instituteBySlug(i) : null;
-  return institute && <p className="mb-3 text-center text-2xl font-semibold leading-tight text-balance">{institute.name}</p>;
+type Search = { searchParams: Promise<{ i?: string | string[] }> };
+
+/** The institute of this login: from its own address, or from its login link (/login?i=easytech). */
+const thisSite = cache(async (i: string | string[] | undefined) => {
+  const slug = (await headers()).get("x-site") ?? (typeof i === "string" && i.length <= 80 ? i : "");
+  return slug ? siteBySlug(slug) : null;
+});
+
+const Product = () => <Link href="/" aria-label={`${INSTITUTE.name} home`} className="app-still flex items-center gap-3 py-2"><Logo onDark className="h-13 w-auto lg:h-15" /></Link>;
+
+async function Mark({ searchParams }: Search) {
+  const site = await thisSite((await searchParams).i);
+  if (!site) return <Product />;
+  return (
+    <span className="flex min-h-17 min-w-0 items-center gap-3">
+      {site.logo && <img src={site.logo} alt="" className="h-13 w-auto max-w-32 rounded-xl bg-white object-contain p-1" />}
+      <span className="font-display text-xl font-bold leading-tight tracking-[-0.02em] sm:text-2xl">{site.name}</span>
+    </span>
+  );
 }
 
-export default function LoginPage({ searchParams }: { searchParams: Promise<{ i?: string | string[] }> }) {
+/** These are the pages of Academy Dost, not of an institute. */
+async function Social({ searchParams }: Search) {
+  return (await thisSite((await searchParams).i)) ? null : <SocialIcons />;
+}
+
+async function Form({ searchParams }: Search) {
+  const site = await thisSite((await searchParams).i);
+  return <LoginForm link={site?.slug ?? ""} />;
+}
+
+async function Help({ searchParams }: Search) {
+  const site = await thisSite((await searchParams).i);
+  if (site) return site.whatsapp ? <p className="web-only relative z-20 mt-4 text-center">Forgot your password? <a href={site.whatsapp} className={link}>Ask the office</a></p> : null;
+  return (
+    <>
+      <p className="web-only relative z-20 mt-4 text-center">New institute? <Link href="/#demo" className={link}>Get a free demo</Link></p>
+      <p className="web-only relative z-20 mt-1 text-center">Forgot your password? <a href={INSTITUTE.whatsapp} className={link}>Ask the office</a></p>
+    </>
+  );
+}
+
+export default function LoginPage({ searchParams }: Search) {
   return (
     <main className="site bg-brand-700 on-dark relative h-dvh [@media(max-height:480px)]:h-auto overflow-clip text-lg text-white">
       <div className="relative mx-auto flex h-dvh [@media(max-height:480px)]:h-auto max-w-[1500px] flex-col px-4 sm:px-8 lg:px-12">
         <header className="flex shrink-0 items-center justify-between gap-4 py-2.5 lg:py-3.5">
-          <Link href="/" aria-label={`${INSTITUTE.name} home`} className="app-still flex items-center gap-3 py-2"><Logo onDark className="h-13 w-auto lg:h-15" /></Link>
-          <div className="web-only flex items-center gap-4 lg:gap-6"><SocialIcons /><Link href="/" className={`${link} whitespace-nowrap max-sm:hidden`}>Back to the website</Link></div>
+          <Suspense fallback={<span className="h-17" />}><Mark searchParams={searchParams} /></Suspense>
+          <div className="web-only flex items-center gap-4 lg:gap-6"><Suspense fallback={null}><Social searchParams={searchParams} /></Suspense><Link href="/" className={`${link} whitespace-nowrap max-sm:hidden`}>Back to the website</Link></div>
         </header>
         <div className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)] items-center gap-12 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)] lg:gap-16">
             <div className="hidden lg:block">
@@ -38,10 +77,8 @@ export default function LoginPage({ searchParams }: { searchParams: Promise<{ i?
             </div>
             <div className="flex h-full min-h-0 items-center">
               <FitScreen className="login-fit mx-auto w-full max-w-[520px]">
-              <Suspense fallback={null}><InstituteName searchParams={searchParams} /></Suspense>
-              <div id="login-form" className="text-slate-900"><Suspense fallback={null}><LoginForm /></Suspense></div>
-              <p className="web-only relative z-20 mt-4 text-center">New institute? <Link href="/#demo" className={link}>Get a free demo</Link></p>
-              <p className="web-only relative z-20 mt-1 text-center">Forgot your password? <a href={INSTITUTE.whatsapp} className={link}>Ask the office</a></p>
+              <div id="login-form" className="text-slate-900"><Suspense fallback={null}><Form searchParams={searchParams} /></Suspense></div>
+              <Suspense fallback={null}><Help searchParams={searchParams} /></Suspense>
               </FitScreen>
             </div>
         </div>

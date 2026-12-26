@@ -10,6 +10,8 @@ export type SessionUser = {
   email: string;
   role: Role;
   instituteId: string;
+  /** The institute's own address (easy in easy.theskilltek.com) where the login was made; empty on the main address. */
+  site?: string;
 };
 
 function getSecret() {
@@ -46,6 +48,7 @@ export async function verifySession(
       email: String(payload.email),
       role: payload.role as Role,
       instituteId: String(payload.instituteId),
+      site: typeof payload.site === "string" ? payload.site : "",
     };
   } catch {
     return null;

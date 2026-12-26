@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { drawLogo, pdfLogo } from "@/lib/brand";
 import { getSession } from "@/lib/auth";
 import { PDFDocument, StandardFonts, rgb } from "pdf-lib";
 import { formatDate, formatCurrency } from "@/lib/utils";
@@ -92,6 +93,7 @@ export async function GET(
   const bold = await doc.embedFont(StandardFonts.HelveticaBold);
   const italic = await doc.embedFont(StandardFonts.HelveticaOblique);
   const page = doc.addPage([PW, PH]);
+  const logo = await pdfLogo(doc);
 
   const overdue = challan.status !== "PAID" && challan.dueDate.getTime() < Date.now();
   const items = challanItems(challan);
@@ -142,16 +144,17 @@ export async function GET(
     });
     txt(page, label, chipX + chipW - 8, y + 2, { font: bold, size: 7.5, color: rgb(1, 1, 1), align: "right" });
 
-    // institute name — left, on the chip line
-    txt(page, inst.toUpperCase(), left, y + 1, { font: bold, size: 12, color: C_HEAD, max: innerW / 2 - 20 });
+    // logo and institute name — left, on the chip line
+    const from = logo ? left + drawLogo(page, logo, left, y + 11, 62, 32) + 7 : left;
+    txt(page, inst.toUpperCase(), from, y + 1, { font: bold, size: 12, color: C_HEAD, max: innerW / 2 - 20 - (from - left) });
 
     // left: tagline + contact ; right: dates
     y -= 13;
-    txt(page, tagline, left, y, { font: italic, size: 7, color: C_MUTED, max: innerW * 0.55 });
+    txt(page, tagline, from, y, { font: italic, size: 7, color: C_MUTED, max: innerW * 0.55 });
     txt(page, `Issue Date: ${formatDate(challan.createdAt)}`, right, y, { font, size: 7, align: "right" });
     y -= 9;
     const contact = [address, phone, email].filter(Boolean).join("  ·  ");
-    txt(page, contact, left, y, { font, size: 6.8, color: C_MUTED, max: innerW * 0.55 });
+    txt(page, contact, from, y, { font, size: 6.8, color: C_MUTED, max: innerW * 0.55 });
     txt(page, `Due Date: ${formatDate(challan.dueDate)}`, right, y, {
       font: bold,
       size: 7,

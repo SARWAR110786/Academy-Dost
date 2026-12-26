@@ -26,7 +26,6 @@ import {
   X,
 } from "lucide-react";
 import { SignOut } from "@/components/ask";
-import { Logo } from "@/components/logo";
 import { cn, initials } from "@/lib/utils";
 
 const ICONS: Record<string, React.ComponentType<{ className?: string }>> = {
@@ -65,11 +64,14 @@ export function DashboardShell({
   user,
   nav,
   roleLabel,
+  brand,
   children,
 }: {
   user: { name: string; email: string };
   nav: NavItem[];
   roleLabel: string;
+  /** The institute's own name and logo. */
+  brand: { name: string; logo: string | null };
   children: React.ReactNode;
 }) {
   const pathname = usePathname();
@@ -88,10 +90,13 @@ export function DashboardShell({
     </SignOut>
   );
 
+  // On white, because a logo can have dark or light parts.
+  const mark = (size: string) => brand.logo && <img src={brand.logo} alt="" className={cn(size, "w-auto max-w-20 shrink-0 rounded-lg bg-white object-contain p-1")} />;
+
   const sidebar = (
     <div className="on-dark side flex h-full flex-col text-white">
-      <Link href={nav[0].href} className="flex h-18 shrink-0 items-center px-6" aria-label="Overview">
-        <Logo onDark className="h-12 w-auto" />
+      <Link href={nav[0].href} className="flex min-h-18 shrink-0 items-center gap-3 px-5 py-3">
+        {mark("h-11")}<span className="line-clamp-2 font-display text-lg font-bold leading-tight">{brand.name}</span>
       </Link>
       <nav aria-label={`${roleLabel} portal`} className="no-scrollbar flex-1 overflow-y-auto px-3 pb-4">
         {nav.map((item) => {
@@ -159,8 +164,8 @@ export function DashboardShell({
 
       <div className="flex min-w-0 flex-1 flex-col">
         <header className="on-dark sticky top-0 z-30 flex h-14 items-center justify-between bg-brand-700 pl-4 pr-1.5 text-white sm:pl-6 lg:hidden">
-          <Link href={nav[0].href} aria-label="Overview" className="py-1.5">
-            <Logo onDark className="h-10 w-auto" />
+          <Link href={nav[0].href} className="flex min-w-0 items-center gap-2.5 py-1.5">
+            {mark("h-9")}<span className="truncate font-display text-lg font-bold">{brand.name}</span>
           </Link>
           {signOut}
         </header>

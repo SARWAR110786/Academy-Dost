@@ -1,6 +1,7 @@
 import { DashboardShell, type NavItem } from "@/components/dashboard-shell";
 import { Suspense } from "react";
 import { PlanNotice } from "@/components/plan-notice";
+import { myBrand } from "@/lib/brand";
 import { requireUser } from "@/lib/guard";
 
 const NAV: NavItem[] = [
@@ -18,7 +19,7 @@ const NAV: NavItem[] = [
     label: "Finance", quick: true,
     icon: "finance",
     group: "Office",
-    match: ["/admin/challans", "/admin/expenses", "/admin/reports"],
+    match: ["/admin/challans", "/admin/expenses", "/admin/salaries", "/admin/reports"],
   },
   { href: "/admin/notices", label: "Notices", icon: "notices" },
   { href: "/admin/testimonials", label: "Student stories", icon: "stories" },
@@ -33,11 +34,13 @@ export default async function AdminLayout({
   children: React.ReactNode;
 }) {
   const user = await requireUser("ADMIN");
+  const brand = await myBrand();
   return (
     <DashboardShell
       user={{ name: user.name, email: user.email }}
       nav={NAV}
       roleLabel="Administrator"
+      brand={brand}
     >
       <Suspense fallback={null}><PlanNotice /></Suspense>
       {children}

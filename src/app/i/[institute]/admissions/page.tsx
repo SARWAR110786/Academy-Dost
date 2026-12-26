@@ -3,7 +3,7 @@ import { instituteBySlug } from "@/lib/account";
 import { asInstitute, prisma } from "@/lib/prisma";
 import { EnquiryForm } from "./EnquiryForm";
 
-export const metadata = { title: "Admission form | Academy Dost", robots: { index: false } };
+export const metadata = { title: "Admission" };
 
 // Reads live data through connection(); allow this segment to block.
 export const instant = false;

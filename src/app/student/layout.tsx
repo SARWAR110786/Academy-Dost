@@ -1,4 +1,5 @@
 import { DashboardShell, type NavItem } from "@/components/dashboard-shell";
+import { myBrand } from "@/lib/brand";
 import { requireUser } from "@/lib/guard";
 
 const NAV: NavItem[] = [
@@ -17,11 +18,13 @@ export default async function StudentLayout({
   children: React.ReactNode;
 }) {
   const user = await requireUser("STUDENT");
+  const brand = await myBrand();
   return (
     <DashboardShell
       user={{ name: user.name, email: user.email }}
       nav={NAV}
       roleLabel="Student"
+      brand={brand}
     >
       {children}
     </DashboardShell>

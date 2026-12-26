@@ -133,6 +133,7 @@ async function deleteTeacher__impl(formData: FormData) {
     where: { id },
     select: {
       userId: true,
+      user: { select: { name: true } },
       _count: { select: { quizzes: true, assignments: true, bankQuestions: true } },
     },
   });
@@ -144,6 +145,8 @@ async function deleteTeacher__impl(formData: FormData) {
   if (c.quizzes || c.assignments || c.bankQuestions) {
     redirect("/admin/teachers?error=inuse");
   }
+  // The old salaries stay, under the name.
+  await prisma.staff.updateMany({ where: { teacherId: id }, data: { active: false, name: teacher.user.name } });
   await prisma.user.delete({ where: { id: teacher.userId } });
   revalidatePath("/admin/teachers");
   revalidatePath("/admin");

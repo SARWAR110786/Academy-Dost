@@ -67,7 +67,7 @@ async function deleteExpense__impl(formData: FormData) {
   const id = String(formData.get("id") ?? "");
   if (!id) return;
 
-  await prisma.expense.deleteMany({ where: { id } });
+  await prisma.expense.deleteMany({ where: { id, salaryMonth: null } });
 
   revalidatePath("/admin/expenses");
   revalidatePath("/admin/reports");

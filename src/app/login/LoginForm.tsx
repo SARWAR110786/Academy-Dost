@@ -12,11 +12,8 @@ const NAME_OK = /^[^@]+$|@.+\..+/;
 const FIELD =
   "min-h-14 w-full rounded-2xl border border-slate-400 bg-white px-5 text-xl text-slate-900 outline-none transition placeholder:text-slate-500 hover:border-slate-600 focus:border-brand-600 focus:ring-4 focus:ring-brand-200";
 
-export function LoginForm() {
-  const params = useSearchParams();
-  const next = params.get("next") ?? "";
-  // An institute's own login link: /login?i=its-name
-  const link = params.get("i") ?? "";
+export function LoginForm({ link }: { link: string }) {
+  const next = useSearchParams().get("next") ?? "";
   const [state, formAction, pending] = useActionState<LoginState, FormData>(loginAction, {});
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");

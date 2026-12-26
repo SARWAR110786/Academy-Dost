@@ -30,6 +30,7 @@ async function main() {
     for (const r of list) await db.query(`insert into "${t}" select * from json_populate_record(null::"${t}", $1)`, [r]);
     console.log(t, list.length);
   }
+  await db.query("set constraints all immediate"); // every link is checked now
   await db.query('alter table "Student" enable trigger user');
   await db.query("commit");
   await db.end();

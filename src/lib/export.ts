@@ -1,4 +1,5 @@
 import { PDFDocument, StandardFonts, rgb } from "pdf-lib";
+import { drawLogo, myBrand, pdfLogo } from "@/lib/brand";
 import { getSession, type SessionUser } from "@/lib/auth";
 
 export type Cell = string | number | null | undefined;
@@ -75,7 +76,14 @@ export async function pdfResponse(
   let page = doc.addPage([PW, PH]);
   let y = PH - margin;
 
-  page.drawText(title, { x: margin, y, size: 16, font: bold, color: colorHead });
+  // The institute's name and logo at the right side of the first page.
+  const [brand, logo] = await Promise.all([myBrand(), pdfLogo(doc)]);
+  const wide = logo ? 60 * Math.min(1, logo.width / logo.height) : 0;
+  if (logo) drawLogo(page, logo, PW - margin - wide, y + 14, 60, 44);
+  const brandName = truncate(brand.name.replace(/[^\x20-\x7E\xA0-\xFF]/g, "?"), 200);
+  page.drawText(brandName, { x: PW - margin - (logo ? wide + 10 : 0) - bold.widthOfTextAtSize(brandName, fontSize + 1), y: y + 2, size: fontSize + 1, font: bold, color: colorHead });
+
+  page.drawText(title.replace(/^Academy Dost · /, ""), { x: margin, y, size: 16, font: bold, color: colorHead });
   y -= 18;
   if (subtitle) {
     page.drawText(subtitle, { x: margin, y, size: 10, font, color: colorText });

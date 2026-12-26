@@ -4,6 +4,7 @@ import bcrypt from "bcryptjs";
 import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { accountByEmail, accountsByNumber, instituteBySlugOrCode, type Match } from "@/lib/account";
+import { requestHost, siteOfHost } from "@/lib/site-address";
 import { readSignInName } from "@/lib/sign-in-name";
 import { SESSION_COOKIE, signSession, homeForRole } from "@/lib/auth";
 import { isLimited, rateLimit } from "@/lib/rate-limit";
@@ -39,7 +40,8 @@ async function doLogin(formData: FormData): Promise<LoginState> {
   const typed = String(formData.get("email") ?? "").trim();
   const password = String(formData.get("password") ?? "");
   // From the institute's own login link, or typed as a short code.
-  const institute = String(formData.get("institute") ?? "").trim();
+  const site = siteOfHost(await requestHost());
+  const institute = site || String(formData.get("institute") ?? "").trim();
   const chosen = String(formData.get("account") ?? "");
 
   if (!typed || !password) {
@@ -97,6 +99,7 @@ async function doLogin(formData: FormData): Promise<LoginState> {
     email: user.email,
     role: user.role,
     instituteId: user.instituteId,
+    site,
   });
 
   const cookieStore = await cookies();

@@ -1,10 +1,11 @@
 import Link from "next/link";
-import { BarChart3, FileText, Receipt } from "lucide-react";
+import { BarChart3, FileText, Receipt, Wallet } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 const TABS = [
   { key: "challans", href: "/admin/challans", label: "Challans", icon: FileText },
   { key: "expenses", href: "/admin/expenses", label: "Expenses", icon: Receipt },
+  { key: "salaries", href: "/admin/salaries", label: "Salaries", icon: Wallet },
   { key: "reports", href: "/admin/reports", label: "Monthly report", icon: BarChart3 },
 ] as const;
 

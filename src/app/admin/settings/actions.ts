@@ -2,9 +2,10 @@
 
 
 import { guard } from "@/lib/safe-action";
-import { recorded, settingsChanged, passwordChanged } from "@/lib/activity";
+import { recorded, lookChanged, settingsChanged, passwordChanged } from "@/lib/activity";
 import bcrypt from "bcryptjs";
 import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
 import { currentInstituteId, prisma } from "@/lib/prisma";
 import { requireUser } from "@/lib/guard";
 
@@ -85,6 +86,33 @@ async function updateSettings__impl(formData: FormData) {
   revalidatePath("/admin/challans");
 }
 
+const PNG = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
+
+async function saveLook__impl(form: FormData) {
+  await requireUser("ADMIN");
+  const instituteId = await currentInstituteId();
+  const color = String(form.get("siteColor") ?? "").toLowerCase();
+  const data: { siteAbout: string | null; siteColor: string | null; logoUrl?: string | null } = {
+    siteAbout: String(form.get("siteAbout") ?? "").trim().slice(0, 1200) || null,
+    siteColor: /^#[0-9a-f]{6}$/.test(color) && color !== "#0a5fe0" ? color : null,
+  };
+  const file = form.get("logo");
+  if (file instanceof File && file.size > 0) {
+    // The page turns every picture into a small PNG before it is sent. Anything else is refused.
+    const bytes = new Uint8Array(await file.arrayBuffer());
+    const size = bytes.length > 24 ? new DataView(bytes.buffer) : null;
+    if (bytes.length > 1_000_000 || !size || PNG.some((b, i) => bytes[i] !== b) || size.getUint32(16) > 2000 || size.getUint32(20) > 2000) redirect("/admin/settings?error=logo#look");
+    await prisma.logo.upsert({ where: { instituteId }, create: { instituteId, data: bytes }, update: { data: bytes } });
+    data.logoUrl = Date.now().toString(36);
+  } else if (form.get("removeLogo") === "yes") {
+    await prisma.logo.deleteMany({});
+    data.logoUrl = null;
+  }
+  await prisma.setting.upsert({ where: { instituteId }, create: { instituteId, ...data }, update: data });
+  revalidatePath("/", "layout");
+  redirect("/admin/settings?saved=look#look");
+}
+
 // Friendly errors instead of the crash page (see lib/safe-action.ts).
 export async function changePassword(...args: Parameters<typeof changePassword__impl>) {
   return guard(() => recorded(passwordChanged, args[1], () => changePassword__impl(...args)));
@@ -92,4 +120,8 @@ export async function changePassword(...args: Parameters<typeof changePassword__
 
 export async function updateSettings(...args: Parameters<typeof updateSettings__impl>) {
   return guard(() => recorded(settingsChanged, args[0], () => updateSettings__impl(...args)));
+}
+
+export async function saveLook(form: FormData) {
+  return guard(() => recorded(lookChanged, form, () => saveLook__impl(form)));
 }

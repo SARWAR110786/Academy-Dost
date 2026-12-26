@@ -1,8 +1,11 @@
 import { AskButton } from "@/components/ask";
 import { connection } from "next/server";
 import { prisma } from "@/lib/prisma";
-import { SITE_URL } from "@/lib/institute";
+import { loginUrl, siteUrl } from "@/lib/site-address";
+import { logoUrl } from "@/lib/brand";
+import { LogoField } from "./LogoField";
 import {
+  Alert,
   Button,
   Card,
   CardHeader,
@@ -11,15 +14,16 @@ import {
   PageHeader,
   Textarea,
 } from "@/components/ui";
-import { updateSettings } from "./actions";
+import { saveLook, updateSettings } from "./actions";
 import { ChangePasswordForm } from "./ChangePasswordForm";
 
 async function getSettings() {
   await connection();
-  return Promise.all([prisma.setting.findFirst(), prisma.institute.findFirst({ select: { slug: true, code: true } })]);
+  return Promise.all([prisma.setting.findFirst(), prisma.institute.findFirst({ select: { slug: true, code: true, addressLive: true } })]);
 }
 
-export default async function SettingsPage() {
+export default async function SettingsPage({ searchParams }: { searchParams: Promise<{ error?: string; saved?: string }> }) {
+  const sp = await searchParams;
   const [s, institute] = await getSettings();
 
   return (
@@ -30,9 +34,24 @@ export default async function SettingsPage() {
         <Card className="mb-6">
           <CardHeader title="Your login link" subtitle="Give this link to your students and teachers. They sign in with their email, phone or roll number." />
           <dl className="grid gap-4 p-5 text-lg md:grid-cols-2">
-            <div><dt className="text-base text-slate-500">Link</dt><dd className="break-all font-semibold text-slate-900">{`${SITE_URL}/login?i=${institute.slug}`}</dd></div>
+            <div><dt className="text-base text-slate-500">Link</dt><dd className="break-all font-semibold text-slate-900">{loginUrl(institute)}</dd></div>
             <div><dt className="text-base text-slate-500">Institute code, for the normal login page</dt><dd className="font-semibold text-slate-900">{institute.code}</dd></div>
           </dl>
+        </Card>
+      )}
+
+      {institute && (
+        <Card id="look" className="mb-6">
+          <CardHeader title="Logo and website" subtitle="Your logo is shown on the login, in the portal, on fee slips, salary slips and reports" action={<a href={siteUrl(institute)} target="_blank" rel="noopener" className="btn-row">Open your website</a>} />
+          <form action={saveLook} className="grid gap-5 p-5 md:grid-cols-2">
+            {sp.error === "logo" && <div className="md:col-span-2"><Alert tone="error">This picture could not be used. Please choose a PNG or JPG file.</Alert></div>}
+            {sp.saved === "look" && <div className="md:col-span-2"><Alert tone="success">Saved.</Alert></div>}
+            <LogoField key={s?.logoUrl ?? "none"} current={logoUrl(institute.slug, s?.logoUrl)} />
+            <Field label="Website colour" hint="Very light colours are made darker, so the words stay easy to read"><Input name="siteColor" type="color" defaultValue={s?.siteColor ?? "#0a5fe0"} className="!h-12 !w-24 cursor-pointer !p-1" /></Field>
+            <div className="md:col-span-2"><Field label="About your institute" hint="A few sentences for the website: when it started, what you teach, who teaches"><Textarea name="siteAbout" rows={4} maxLength={1200} defaultValue={s?.siteAbout ?? ""} /></Field></div>
+            <p className="text-base text-slate-600 md:col-span-2">Your website: <b className="break-all font-semibold text-slate-900">{siteUrl(institute)}</b>. It takes the name, courses, student stories and contact from this portal.</p>
+            <div className="md:col-span-2"><AskButton ask="Save the logo and the website?" yes="Yes, save">Save</AskButton></div>
+          </form>
         </Card>
       )}
 

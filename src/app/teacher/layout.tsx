@@ -1,4 +1,5 @@
 import { DashboardShell, type NavItem } from "@/components/dashboard-shell";
+import { myBrand } from "@/lib/brand";
 import { requireUser } from "@/lib/guard";
 
 const NAV: NavItem[] = [
@@ -10,6 +11,7 @@ const NAV: NavItem[] = [
   { href: "/teacher/assignments", label: "Assignments", quick: true, icon: "assignments" },
   { href: "/teacher/assessments", label: "Assessments", icon: "assessment" },
   { href: "/teacher/quiz-bank", label: "Quiz bank", icon: "quizbank" },
+  { href: "/teacher/salary", label: "Salary", icon: "finance" },
   { href: "/teacher/notices", label: "Notices", icon: "notices" },
 ];
 
@@ -19,11 +21,13 @@ export default async function TeacherLayout({
   children: React.ReactNode;
 }) {
   const user = await requireUser("TEACHER");
+  const brand = await myBrand();
   return (
     <DashboardShell
       user={{ name: user.name, email: user.email }}
       nav={NAV}
       roleLabel="Teacher"
+      brand={brand}
     >
       {children}
     </DashboardShell>

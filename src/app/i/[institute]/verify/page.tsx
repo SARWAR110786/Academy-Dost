@@ -13,7 +13,7 @@ import { instituteBySlug } from "@/lib/account";
 import { asInstitute } from "@/lib/prisma";
 import { rateLimit } from "@/lib/rate-limit";
 
-export const metadata = { title: "Check a student or certificate | Academy Dost", robots: { index: false } };
+export const metadata = { title: "Check a student or certificate", robots: { index: false } };
 
 // Reads the query string and live data; allow this segment to block.
 export const instant = false;

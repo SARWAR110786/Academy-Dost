@@ -276,6 +276,7 @@ export default async function TeachersPage({
                   >
                     Edit
                   </Link>
+                  <Link href={`/admin/salaries/people?teacher=${t.id}`} className="btn-row">Salary</Link>
                   <ConfirmDelete
                     action={deleteTeacher}
                     message={`Delete ${t.user.name}? This will remove their login and unassign their courses.`}

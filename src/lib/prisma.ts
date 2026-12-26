@@ -11,7 +11,8 @@ const chosen = new AsyncLocalStorage<string>();
 
 /** Runs `work` for one institute. For public pages, where nobody is signed in. */
 export function asInstitute<T>(instituteId: string, work: () => Promise<T>): Promise<T> {
-  return chosen.run(instituteId, work);
+  // Awaited in here, because Prisma sends a query only when somebody waits for it.
+  return chosen.run(instituteId, async () => await work());
 }
 
 /** The institute of this request. Without one nothing is read or written. */

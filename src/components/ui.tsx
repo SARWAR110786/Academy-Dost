@@ -12,12 +12,15 @@ import { SortableTable } from "@/components/sortable-table";
 export function Card({
   children,
   className,
+  id,
 }: {
   children: ReactNode;
   className?: string;
+  id?: string;
 }) {
   return (
     <div
+      id={id}
       className={cn(
         "rounded-xl border border-slate-200 bg-white",
         className,

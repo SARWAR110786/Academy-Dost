@@ -4,6 +4,7 @@ import { institutesDb } from "@/lib/institutes-db";
 import { INSTITUTE_CODE_RE } from "@/lib/roll-number";
 import { forgetPlan } from "@/lib/my-plan";
 import { leaving, subscription, upgradePrice, type PlanRow, type SubscriptionInput } from "@/lib/subscription";
+import { RESERVED, SITE_NAME } from "@/lib/site-address";
 import { normalizePhone } from "@/lib/validation";
 
 /** What the SkillTek admin portal can do here. Every action takes plain text fields and answers with plain data. */
@@ -14,11 +15,11 @@ const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const text = (f: Input, k: string, max = 120) => (typeof f[k] === "string" ? (f[k] as string) : "").trim().slice(0, max);
 
 /** Which unique value a refused insert or update hit: "code", "email", or null when it failed for another reason. */
-function taken(error: unknown): "code" | "email" | null {
+function taken(error: unknown): "code" | "email" | "slug" | null {
   const e = error as { code?: string; message?: string };
   if (e?.code !== "P2002") return null;
   const fields = /Unique constraint failed on the (?:fields?|constraint): (.*)/.exec(e.message ?? "")?.[1] ?? "";
-  return /email/i.test(fields) ? "email" : /code/i.test(fields) ? "code" : null;
+  return /email/i.test(fields) ? "email" : /code/i.test(fields) ? "code" : /slug/i.test(fields) ? "slug" : null;
 }
 
 /** Easy to read out on the phone: no 0, o, 1, l or i. */
@@ -41,11 +42,19 @@ function readFields(f: Input) {
   return { name, code, planId, city: text(f, "city", 60) || null, phone: phone ? normalizePhone(phone) : null, studentLimit: limit ? Number(limit) : null };
 }
 
+/** The name in the web address: easytech in easytech.theskilltek.com. */
+function readSlug(f: Input): string | { error: string } {
+  const slug = text(f, "slug", 40).toLowerCase();
+  if (!SITE_NAME.test(slug)) return { error: "Web address: 3 to 40 letters, numbers or -, like cityacademy." };
+  if (RESERVED.has(slug)) return { error: `The address ${slug} is used by SkillTek. Choose another one.` };
+  return slug;
+}
+
 async function freeSlug(name: string): Promise<string> {
   const base = name.toLowerCase().normalize("NFKD").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 50) || "institute";
   for (let n = 1; ; n++) {
     const slug = n === 1 ? base : `${base}-${n}`;
-    if (!(await institutesDb().institute.findUnique({ where: { slug }, select: { id: true } }))) return slug;
+    if (!RESERVED.has(slug) && !(await institutesDb().institute.findUnique({ where: { slug }, select: { id: true } }))) return slug;
   }
 }
 
@@ -167,17 +176,20 @@ async function update(f: Input): Promise<Answer> {
   const fields = readFields(f);
   if (typeof fields === "string") return { error: fields };
   const trial = text(f, "trialEndsAt", 10);
+  const slug = "slug" in f ? readSlug(f) : null;
+  if (slug && typeof slug === "object") return slug;
   // An older SkillTek page does not send the plan. Then the plan stays as it is.
   const { planId, studentLimit, ...rest } = fields;
   try {
     await institutesDb().institute.update({
       where: { id: text(f, "id") },
-      data: { ...rest, ...("planId" in f ? { planId, studentLimit: null } : { studentLimit }), ...(/^\d{4}-\d{2}-\d{2}$/.test(trial) ? { trialEndsAt: new Date(`${trial}T23:59:59+05:00`) } : {}) },
+      data: { ...rest, ...(slug ? { slug, addressLive: f.addressLive === "yes" } : {}), ...("planId" in f ? { planId, studentLimit: null } : { studentLimit }), ...(/^\d{4}-\d{2}-\d{2}$/.test(trial) ? { trialEndsAt: new Date(`${trial}T23:59:59+05:00`) } : {}) },
     });
     forgetPlan(text(f, "id"));
     return { done: "Saved." };
   } catch (error) {
     if (taken(error) === "code") return { error: `Another institute already uses the code ${fields.code}. Choose another one.` };
+    if (taken(error) === "slug") return { error: "Another institute already uses this web address. Choose another one." };
     if (/locked/.test(String((error as Error)?.message))) return { error: "The code cannot change after the first student." };
     throw error;
   }

@@ -97,6 +97,8 @@ model Institute {
   /// Last day after a cancellation
   endsAt       DateTime?
   refundDue    Float?
+  /// name.theskilltek.com is connected on the hosting
+  addressLive  Boolean         @default(false)
   createdAt    DateTime        @default(now())
   updatedAt    DateTime        @updatedAt
 
@@ -199,6 +201,7 @@ model Teacher {
 
   user    User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   courses Course[]
+  staff   Staff?
   bankQuestions QuizBankQuestion[]
   quizzes       Quiz[]
   assignments   Assignment[]
@@ -254,6 +257,8 @@ model Challan {
   paidDate      DateTime?
   paymentMethod String?
   notes         String?
+  /// The student's course when the challan was made. PostgreSQL fills it in.
+  courseId      String?
   createdAt     DateTime      @default(now())
   updatedAt     DateTime      @updatedAt
 
@@ -276,9 +281,12 @@ model Expense {
   date          DateTime
   paymentMethod String?
   notes         String?
+  /// "2026-12" when it was made by approving the salaries of that month
+  salaryMonth   String?
   createdAt     DateTime @default(now())
   updatedAt     DateTime @updatedAt
 
+  @@unique([instituteId, salaryMonth])
   @@index([date])
   @@index([category])
   @@index([instituteId])
@@ -301,6 +309,61 @@ model Attendance {
   @@index([date])
   @@index([instituteId])
   @@index([markedById])
+}
+
+// ------------------------- SALARIES -------------------------
+
+// Everybody the institute pays. A teacher is linked to the login; other employees have no login.
+model Staff {
+  id            String   @id @default(cuid())
+  instituteId String @default(dbgenerated("current_setting('app.institute_id'::text, true)"))
+  teacherId     String?  @unique
+  name          String
+  job           String   @default("")
+  phone         String?
+  active        Boolean  @default(true)
+  payFixed      Float?   // rupees a month
+  payPercent    Float?   // % of the fees received from the teacher's own courses
+  payPerStudent Float?   // rupees for each student of the teacher's own courses
+  payProfit     Float?   // % of what is left after expenses and all other salaries
+  /// Per student: count all active students, not only those who paid this month
+  countAllStudents Boolean @default(false)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  teacher  Teacher? @relation(fields: [teacherId], references: [id], onDelete: SetNull)
+  salaries Salary[]
+
+  @@unique([instituteId, id])
+}
+
+model Salary {
+  id         String    @id @default(cuid())
+  instituteId String @default(dbgenerated("current_setting('app.institute_id'::text, true)"))
+  staffId    String
+  month      Int
+  year       Int
+  bonus      Float     @default(0)
+  advance    Float     @default(0)
+  deduction  Float     @default(0)
+  note       String?
+  lines      Json?
+  name       String?
+  job        String?
+  earned     Float?
+  net        Float?
+  approvedAt DateTime?
+  approvedBy String?
+  paid       Float     @default(0)
+  paidAt     DateTime?
+  paidMethod String?
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
+
+  staff Staff @relation(fields: [staffId], references: [id], onDelete: Restrict)
+
+  @@unique([staffId, year, month])
+  @@index([instituteId, year, month])
 }
 
 // ------------------------- CONTENT -------------------------
@@ -585,8 +648,18 @@ model Setting {
   bankAccountNumber String?
   bankIban          String?
   paymentInstructions String?
+  /// Words and colour of the institute's own website
+  siteAbout     String?
+  siteColor     String?
   aiEnabled     Boolean  @default(false)
   updatedAt     DateTime @updatedAt
+}
+
+// A PNG picture. Setting.logoUrl holds its version, so a new logo is never shown from an old copy.
+model Logo {
+  instituteId String   @id @default(dbgenerated("current_setting('app.institute_id'::text, true)"))
+  data        Bytes
+  updatedAt   DateTime @updatedAt
 }
 
 // ------------------------- ACTIVITY RECORD -------------------------
