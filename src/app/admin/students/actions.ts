@@ -1,5 +1,6 @@
 "use server";
 
+import { isKnownNumber } from "@/lib/sign-in-name";
 
 import { guard } from "@/lib/safe-action";
 import { recorded, studentAdded, studentChanged, studentDeleted, studentsImported } from "@/lib/activity";
@@ -186,6 +187,8 @@ async function createStudent__impl(formData: FormData) {
   if (oldRollNo && !isValidRollFormat(oldRollNo)) redirect("/admin/students?error=roll");
   if (oldRollNo && (await rollTaken(oldRollNo))) redirect("/admin/students?error=rollTaken");
 
+  if (isKnownNumber(input.password, input.phone, oldRollNo, input.guardianPhone)) redirect("/admin/students?error=easyPassword");
+
   const hashed = await bcrypt.hash(input.password, 10);
   const admissionDate = new Date();
 
@@ -287,6 +290,10 @@ async function updateStudent__impl(formData: FormData) {
   const exists = await accountByEmail(input.email);
   if (exists && exists.id !== student.userId) {
     redirect(`/admin/students?error=email&edit=${id}`);
+  }
+
+  if (input.password && isKnownNumber(input.password, input.phone, student.admissionNo, input.guardianPhone)) {
+    redirect(`/admin/students?error=easyPassword&edit=${id}`);
   }
 
   const userData = {
@@ -504,6 +511,10 @@ async function importStudents__impl(formData: FormData) {
     }
     if (oldRollNo && rolls.has(oldRollNo)) {
       errors.push(`Row ${line}: roll number ${oldRollNo} is already used`);
+      return;
+    }
+    if (isKnownNumber(password, phone, guardianPhone, oldRollNo)) {
+      errors.push(`Row ${line}: the password may not be the phone or roll number`);
       return;
     }
     if (oldRollNo) rolls.add(oldRollNo);

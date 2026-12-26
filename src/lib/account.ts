@@ -25,6 +25,13 @@ async function find(setting: "app.login_email" | "app.login_id", value: string):
 export const accountByEmail = (email: string) => find("app.login_email", email);
 export const accountById = (id: string) => find("app.login_id", id);
 
+export type Match = Account & { instituteName: string; rollNo: string | null };
+
+/** The accounts with this phone or roll number, ten at most. Only the function in the database can look for them. */
+export async function accountsByNumber(kind: "phone" | "roll", value: string, institute: string): Promise<Match[]> {
+  return db.$queryRaw<Match[]>`select * from sign_in_accounts(${kind}, ${value}, ${institute})`;
+}
+
 /** The public pages of an institute (admission form, student check) are found by the name in the address. */
 export async function instituteBySlug(slug: string): Promise<{ id: string; name: string; code: string } | null> {
   await connection();
@@ -33,4 +40,13 @@ export async function instituteBySlug(slug: string): Promise<{ id: string; name:
     db.$queryRaw<{ id: string; name: string; code: string; status: string }[]>`select id, name, code, status::text as status from "Institute" limit 2`,
   ]);
   return rows.length === 1 && rows[0].status !== "SUSPENDED" ? { id: rows[0].id, name: rows[0].name, code: rows[0].code } : null;
+}
+
+/** For the login: the id of the institute with this address name or short code. */
+export async function instituteBySlugOrCode(text: string): Promise<string | null> {
+  const [, rows] = await db.$transaction([
+    db.$queryRaw`select set_config('app.institute_slug', ${text.toLowerCase()}, true), set_config('app.institute_code', ${text.toUpperCase()}, true)`,
+    db.$queryRaw<{ id: string }[]>`select id from "Institute" limit 2`,
+  ]);
+  return rows.length === 1 ? rows[0].id : null;
 }

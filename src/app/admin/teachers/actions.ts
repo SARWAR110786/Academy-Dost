@@ -1,5 +1,6 @@
 "use server";
 
+import { isKnownNumber } from "@/lib/sign-in-name";
 
 import { guard } from "@/lib/safe-action";
 import { recorded, teacherAdded, teacherChanged, teacherDeleted } from "@/lib/activity";
@@ -66,6 +67,7 @@ function validateTeacher(
   ) {
     return "password";
   }
+  if (input.password && isKnownNumber(input.password, input.phone)) return "easyPassword";
   if (!normalizePhone(input.phone)) return "phone";
   if (!normalizeCnic(input.cnic)) return "cnic";
   return null;

@@ -73,6 +73,7 @@ async function getData(courseId?: string, search?: string) {
 }
 
 const ERRORS: Record<string, string> = {
+  easyPassword: "The password may not be the phone or roll number, because other people know it.",
   required: "Please fill in all required fields.",
   name: "Enter a valid full name (2–80 characters).",
   invalidEmail: "Enter a valid email address.",

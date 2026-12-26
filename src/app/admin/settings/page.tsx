@@ -1,6 +1,7 @@
 import { AskButton } from "@/components/ask";
 import { connection } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { SITE_URL } from "@/lib/institute";
 import {
   Button,
   Card,
@@ -15,15 +16,25 @@ import { ChangePasswordForm } from "./ChangePasswordForm";
 
 async function getSettings() {
   await connection();
-  return prisma.setting.findFirst();
+  return Promise.all([prisma.setting.findFirst(), prisma.institute.findFirst({ select: { slug: true, code: true } })]);
 }
 
 export default async function SettingsPage() {
-  const s = await getSettings();
+  const [s, institute] = await getSettings();
 
   return (
     <div>
       <PageHeader title="Settings" subtitle="Institute information used across the site" />
+
+      {institute && (
+        <Card className="mb-6">
+          <CardHeader title="Your login link" subtitle="Give this link to your students and teachers. They sign in with their email, phone or roll number." />
+          <dl className="grid gap-4 p-5 text-lg md:grid-cols-2">
+            <div><dt className="text-base text-slate-500">Link</dt><dd className="break-all font-semibold text-slate-900">{`${SITE_URL}/login?i=${institute.slug}`}</dd></div>
+            <div><dt className="text-base text-slate-500">Institute code, for the normal login page</dt><dd className="font-semibold text-slate-900">{institute.code}</dd></div>
+          </dl>
+        </Card>
+      )}
 
       <Card>
         <CardHeader title="Institute profile" />

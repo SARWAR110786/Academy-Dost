@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { Logo } from "@/components/logo";
 import { SocialIcons } from "@/components/social-links";
+import { instituteBySlug } from "@/lib/account";
 import { INSTITUTE } from "@/lib/institute";
 import { FitScreen } from "./FitScreen";
 import { LoginForm } from "./LoginForm";
@@ -12,7 +13,14 @@ export const metadata = { title: "Sign in | Academy Dost" };
 // "web-only" things are not shown in the installed app: there people see the login and nothing else.
 const link = "font-semibold underline decoration-2 underline-offset-4";
 
-export default function LoginPage() {
+/** On an institute's own login link, its name is shown. */
+async function InstituteName({ searchParams }: { searchParams: Promise<{ i?: string | string[] }> }) {
+  const { i } = await searchParams;
+  const institute = typeof i === "string" && i.length <= 80 ? await instituteBySlug(i) : null;
+  return institute && <p className="mb-3 text-center text-2xl font-semibold leading-tight text-balance">{institute.name}</p>;
+}
+
+export default function LoginPage({ searchParams }: { searchParams: Promise<{ i?: string | string[] }> }) {
   return (
     <main className="site bg-brand-700 on-dark relative h-dvh [@media(max-height:480px)]:h-auto overflow-clip text-lg text-white">
       <div className="relative mx-auto flex h-dvh [@media(max-height:480px)]:h-auto max-w-[1500px] flex-col px-4 sm:px-8 lg:px-12">
@@ -30,6 +38,7 @@ export default function LoginPage() {
             </div>
             <div className="flex h-full min-h-0 items-center">
               <FitScreen className="login-fit mx-auto w-full max-w-[520px]">
+              <Suspense fallback={null}><InstituteName searchParams={searchParams} /></Suspense>
               <div id="login-form" className="text-slate-900"><Suspense fallback={null}><LoginForm /></Suspense></div>
               <p className="web-only relative z-20 mt-4 text-center">New institute? <Link href="/#demo" className={link}>Get a free demo</Link></p>
               <p className="web-only relative z-20 mt-1 text-center">Forgot your password? <a href={INSTITUTE.whatsapp} className={link}>Ask the office</a></p>

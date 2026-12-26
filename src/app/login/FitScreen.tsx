@@ -9,7 +9,7 @@ export function FitScreen({ className, children }: { className?: string; childre
     const el = box.current;
     if (!el) return;
     const fit = () => {
-      if (document.activeElement instanceof HTMLInputElement) return; // a phone keyboard is open
+      if (document.activeElement instanceof HTMLInputElement && matchMedia("(pointer: coarse)").matches) return; // a phone keyboard is open
       const wide = innerWidth >= 1024;
       const room = (el.parentElement?.clientHeight ?? innerHeight) - (wide ? 18 : 10);
       // The largest size at which everything still fits
@@ -27,8 +27,10 @@ export function FitScreen({ className, children }: { className?: string; childre
     document.fonts?.ready.then(fit);
     const late = new MutationObserver(fit); // the form, or an error message, came in
     late.observe(el, { childList: true, subtree: true });
+    const left = () => setTimeout(fit, 60); // the keyboard closed
+    el.addEventListener("focusout", left);
     addEventListener("resize", fit);
-    return () => { late.disconnect(); removeEventListener("resize", fit); };
+    return () => { late.disconnect(); el.removeEventListener("focusout", left); removeEventListener("resize", fit); };
   }, []);
   return <div ref={box} className={className}>{children}</div>;
 }

@@ -60,6 +60,7 @@ const ERRORS: Record<string, string> = {
   name: "Enter a valid full name (2–80 characters).",
   invalidEmail: "Enter a valid email address.",
   email: "A user with that email already exists.",
+  easyPassword: "The password may not be the phone or roll number, because other people know it.",
   password: "Password must be between 6 and 72 characters.",
   phone: "Enter a valid 11-digit phone number, e.g. 0300-1234567.",
   cnic: "Enter a valid 13-digit CNIC in the format XXXXX-XXXXXXX-X, e.g. 41409-1234567-1.",

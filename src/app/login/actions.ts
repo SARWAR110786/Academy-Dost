@@ -3,14 +3,17 @@
 import bcrypt from "bcryptjs";
 import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
-import { accountByEmail } from "@/lib/account";
+import { accountByEmail, accountsByNumber, instituteBySlugOrCode, type Match } from "@/lib/account";
+import { readSignInName } from "@/lib/sign-in-name";
 import { SESSION_COOKIE, signSession, homeForRole } from "@/lib/auth";
 import { isLimited, rateLimit } from "@/lib/rate-limit";
 
-// Compared when the email is unknown, so the answer takes the same time and does not tell which emails exist.
+// Compared when nobody is found, so the answer takes the same time and does not tell which accounts exist.
 const NOBODY = "$2b$10$lt.QxcGx3T/22INqEEb0eOnpE4puLvJzViUpgmLcLcW0nEAGyf2.q";
 
-export type LoginState = { error?: string; redirectTo?: string };
+const WRONG = "The number, email or password is not right. Please check and try again.";
+
+export type LoginState = { error?: string; redirectTo?: string; needInstitute?: boolean; choose?: { id: string; name: string; detail: string }[] };
 
 export async function loginAction(
   _prev: LoginState,
@@ -33,33 +36,55 @@ export async function loginAction(
 }
 
 async function doLogin(formData: FormData): Promise<LoginState> {
-  const email = String(formData.get("email") ?? "")
-    .toLowerCase()
-    .trim();
+  const typed = String(formData.get("email") ?? "").trim();
   const password = String(formData.get("password") ?? "");
+  // From the institute's own login link, or typed as a short code.
+  const institute = String(formData.get("institute") ?? "").trim();
+  const chosen = String(formData.get("account") ?? "");
 
-  if (!email || !password) {
-    return { error: "Please enter your email and password." };
+  if (!typed || !password) {
+    return { error: "Please enter your email, phone or roll number, and your password." };
   }
   // bcrypt only uses the first 72 bytes; cap input to avoid wasted CPU.
-  if (email.length > 254 || password.length > 200) {
-    return { error: "Invalid email or password." };
+  if (typed.length > 254 || password.length > 200 || institute.length > 80) {
+    return { error: WRONG };
+  }
+
+  const name = readSignInName(typed);
+  // "0001" exists in many institutes. "CA-26-001-01" says by itself which one it is.
+  if (name.kind === "roll" && !institute && !/^[A-Z]{2,4}-/.test(name.value)) {
+    return { needInstitute: true, error: "Please also write your institute's code. Your office can tell you." };
   }
 
   // Stops programs that guess passwords. Only wrong tries count, so nobody who knows the password waits.
   const ip = ((await headers()).get("x-forwarded-for") ?? "").split(",")[0].trim();
-  const here = `login:${email}:${ip}`;
-  const anywhere = `login:${email}`;
-  if (isLimited(here, 10) || isLimited(anywhere, 100)) {
+  const who = name.kind === "roll" ? `${institute.toLowerCase()}:${name.value}` : name.value;
+  const limits: [string, number][] = [[`login:${who}:${ip}`, 10], [`login:${who}`, 100], [`login-ip:${ip}`, 200]];
+  if (limits.some(([key, max]) => isLimited(key, max))) {
     return { error: "Too many wrong tries. Please wait 10 minutes, or ask your office for a new password." };
   }
 
-  const user = await accountByEmail(email);
-  const valid = await bcrypt.compare(password, user?.password ?? NOBODY);
-  if (!user || user.status !== "ACTIVE" || !valid) {
-    rateLimit(here, 10, 600_000);
-    rateLimit(anywhere, 100, 600_000);
-    return { error: "Invalid email or password." };
+  let found: Match[];
+  if (name.kind === "email") {
+    const user = await accountByEmail(name.value);
+    const here = user && institute ? await instituteBySlugOrCode(institute) : null;
+    found = user && (!institute || here === user.instituteId) ? [{ ...user, instituteName: "", rollNo: null }] : [];
+  } else {
+    found = await accountsByNumber(name.kind, name.value, institute);
+  }
+  // Always at least one comparison, so the time does not tell whether the account exists.
+  const right = await Promise.all((found.length ? found : [null]).map((u) => bcrypt.compare(password, u?.password ?? NOBODY)));
+  const mine = found.filter((u, n) => right[n] && u.status === "ACTIVE");
+  if (mine.length === 0) {
+    for (const [key, max] of limits) rateLimit(key, max, 600_000);
+    return { error: WRONG, needInstitute: name.kind === "roll" && Boolean(institute) };
+  }
+
+  // Brothers and sisters often share one phone: the names are shown only after the password is right.
+  const user = mine.length === 1 ? mine[0] : mine.find((u) => u.id === chosen);
+  if (!user) {
+    const many = new Set(mine.map((u) => u.instituteId)).size > 1;
+    return { choose: mine.map((u) => ({ id: u.id, name: u.name, detail: [u.rollNo ? `Roll no ${u.rollNo}` : u.role === "ADMIN" ? "Office" : "Teacher", many ? u.instituteName : ""].filter(Boolean).join(", ") })) };
   }
 
   if (user.instituteStatus === "SUSPENDED") {
