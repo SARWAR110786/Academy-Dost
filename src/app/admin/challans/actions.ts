@@ -181,6 +181,14 @@ async function deleteChallan__impl(formData: FormData) {
   redirect(backWithMessage(String(formData.get("back") ?? ""), "deleted"));
 }
 
+/** Notes that the office opened a reminder for this student, so nobody is messaged twice by mistake. */
+export async function noteReminder(studentId: string) {
+  await requireUser("ADMIN");
+  if (typeof studentId !== "string") return;
+  await prisma.student.updateMany({ where: { id: studentId }, data: { feeRemindedAt: new Date() } });
+  revalidatePath("/admin/challans");
+}
+
 // Friendly errors instead of the crash page (see lib/safe-action.ts).
 export async function createChallan(...args: Parameters<typeof createChallan__impl>) {
   return guard(() => recorded(challanIssued, args[0], () => createChallan__impl(...args)));

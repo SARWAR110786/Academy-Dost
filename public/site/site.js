@@ -1,4 +1,4 @@
-// Small behaviours of the product website: menu, tabs, videos and the two WhatsApp forms.
+// Small behaviours of the product website: menu, tabs, videos and the demo form.
 (() => {
   const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
   const root = $(".ad"); if (!root || root.dataset.ready) return; root.dataset.ready = "1";
@@ -34,7 +34,6 @@
 
   let sent = 0; // a double tap opens WhatsApp once
   const send = (form, text) => { if (Date.now() - sent < 1500) return; sent = Date.now(); const a = document.createElement("a"); a.href = `${form.dataset.wa}?text=${encodeURIComponent(text)}`; a.target = "_blank"; a.rel = "noopener"; document.body.append(a); a.click(); a.remove(); };
-  $("#ask-price").onsubmit = (e) => { e.preventDefault(); const f = e.target; send(f, `Assalam o alaikum. Please send me the price of Academy Dost. Number of students: ${f.size.value}.`); };
   $("#ask-demo").onsubmit = (e) => {
     e.preventDefault(); const f = e.target, al = $("[role=alert]", f), v = (n) => f.elements[n].value.trim();
     const miss = !v("name") ? "name" : !v("institute") ? "institute" : "";

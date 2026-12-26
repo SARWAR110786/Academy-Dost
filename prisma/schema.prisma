@@ -214,6 +214,8 @@ model Student {
   admissionDate DateTime   @default(now())
   status        UserStatus @default(ACTIVE)
   exitReason    StudentExitReason?
+  /// Last fee reminder on WhatsApp
+  feeRemindedAt DateTime?
 
   user       User         @relation(fields: [userId], references: [id], onDelete: Cascade)
   course     Course?      @relation(fields: [courseId], references: [id], onDelete: SetNull)

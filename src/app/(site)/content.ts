@@ -34,7 +34,14 @@ export const STEPS = [
   ["Add your people", "Bring your student list as a file or type it in. Then share the logins."],
 ];
 
-export const SIZES = ["Up to 50", "51 to 200", "201 to 500", "More than 500"];
+/** Yearly is ten months. Every plan has every feature. */
+export const PLANS = [
+  { name: "Small", students: "Up to 100 students", monthly: 3000 },
+  { name: "Standard", students: "101 to 400 students", monthly: 5000 },
+  { name: "Large", students: "More than 400 students", monthly: 8000 },
+] as const;
+
+export const SIZES = ["Up to 100", "101 to 400", "More than 400"];
 
 export const QUESTIONS = [
   ["Who is it for?", "Computer institutes, coaching academies, language centres, training centres and schools."],
@@ -42,6 +49,10 @@ export const QUESTIONS = [
   ["We keep everything on paper or in Excel. Can we move?", "Yes. Save your student list as a CSV file and bring it in at once. We help you with it."],
   ["Can other institutes see our data?", "No. Every institute has its own separate records and its own logins."],
   ["Can parents look too?", "Yes, with their child's login. They see the fees, attendance and results."],
-  ["What does it cost?", "The price depends on how many students you have. Tell us the number and we send you the price on WhatsApp."],
+  ["What does it cost?", "Plans start from Rs 3,000 a month for up to 100 students. Pay yearly and you get 2 months free."],
+  ["Can I cancel?", "Yes, at any time. If you paid for the year, we count the months you used at the monthly price and refund what is left."],
+  ["What happens to my data if I leave?", "It is yours. We hand it over to you."],
+  ["What if I get more students?", "You move up to the next plan. Your records stay as they are."],
+  ["Is the website really free?", "Yes, in every plan. It comes with a free address like youracademy.theskilltek.com."],
   ["Who is behind it?", "Academy Dost is made and managed by the SkillTek team in Thatta, Sindh."],
 ];

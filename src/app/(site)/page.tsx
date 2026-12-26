@@ -1,7 +1,7 @@
 import { Download, Smartphone } from "lucide-react";
 import { Logo, Mascot, MascotAtWork } from "@/components/logo";
 import { INSTITUTE, SITE_URL } from "@/lib/institute";
-import { FEATURES, LOGINS, QUESTIONS, REGISTERS, SIZES, STEPS, VIDEOS } from "./content";
+import { FEATURES, LOGINS, PLANS, QUESTIONS, REGISTERS, SIZES, STEPS, VIDEOS } from "./content";
 
 const MENU = [["Features", "#features"], ["Demo videos", "#videos"], ["The app", "#app"], ["Price", "#price"], ["Questions", "#questions"]];
 const PDF = "/site/academy-dost.pdf";
@@ -14,6 +14,7 @@ const ABOUT = [{
   description: "Institute management software: fee challans, attendance, quizzes, results and reports.", url: SITE_URL, image: `${SITE_URL}/og-image.png`,
   publisher: { "@type": "Organization", name: "SkillTek", url: "https://theskilltek.com" },
   downloadUrl: `${SITE_URL}/downloads/academy-dost.apk`, areaServed: "PK", inLanguage: "en",
+  offers: PLANS.map((p) => ({ "@type": "Offer", name: `${p.name}, ${p.students.toLowerCase()}`, price: p.monthly, priceCurrency: "PKR", description: "Per month", url: `${SITE_URL}/#price` })),
 }, ...VIDEOS.map((v) => ({
   "@context": "https://schema.org", "@type": "VideoObject", name: `Academy Dost: ${v.title}`, description: v.text, duration: LENGTH[v.id], uploadDate: "2026-12-24T18:37:00+05:00",
   thumbnailUrl: `${SITE_URL}/site/v-${v.id}${v.id === "full" ? "" : "-d"}.webp`, contentUrl: `${SITE_URL}/site/v-${v.id}${v.id === "full" ? "" : "-d"}.mp4`,
@@ -21,6 +22,7 @@ const ABOUT = [{
   "@context": "https://schema.org", "@type": "FAQPage", mainEntity: QUESTIONS.map(([q, a]) => ({ "@type": "Question", name: q, acceptedAnswer: { "@type": "Answer", text: a } })),
 }];
 const HELLO = "Assalam o alaikum. I want to know about Academy Dost for my institute. Please show me a demo and tell me the price.";
+const rs = (n: number) => `Rs ${n.toLocaleString("en-US")}`;
 const chat = (text: string) => `${INSTITUTE.whatsapp}?text=${encodeURIComponent(text)}`;
 
 export default function Home() {
@@ -139,19 +141,19 @@ export default function Home() {
 
         <section className="price" id="price">
           <div className="wrap">
-            <div>
-              <h2>One price, every feature</h2>
-              <p className="lead">There are no locked features. You pay by the number of students, so a small academy pays less than a big one.</p>
-              <ul className="ticks"><li>Everything you see on this page</li><li>Logins for all your teachers and students</li><li>Help to start and to bring your student list</li><li>Support on WhatsApp</li></ul>
-              <a className="file" href={PDF} download="Academy-Dost-Pitch.pdf"><b>Download the pitch (PDF)</b> 18 pages with pictures, to read later or send to your partner</a>
-            </div>
-            <form id="ask-price" data-wa={INSTITUTE.whatsapp}>
-              <fieldset><legend>How many students do you have?</legend>
-                <div className="sizes">{SIZES.map((s, i) => <label key={s}><input type="radio" name="size" value={s} defaultChecked={i === 1} /><span>{s}</span></label>)}</div>
-              </fieldset>
-              <button className="btn" type="submit">Get my price on WhatsApp</button>
-              <p>It opens WhatsApp with your message ready. You press send.</p>
-            </form>
+            <h2>Pay for 10 months, use it for 12.</h2>
+            <p className="lead">Every plan has every feature, logins for all your people, help to start and support on WhatsApp.</p>
+            <ul className="plans">
+              {PLANS.map((p) => (
+                <li key={p.name} className={p.name === "Standard" ? "main" : undefined}>
+                  <h3>{p.name}</h3><p>{p.students}</p>
+                  <p className="sum"><b>{rs(p.monthly)}</b> a month</p>
+                  <p className="year"><b>{rs(p.monthly * 10)}</b> a year<span>You save {rs(p.monthly * 2)}</span></p>
+                  <a className={p.name === "Standard" ? "btn white" : "btn"} href={chat(`Assalam o alaikum. I want a free demo of Academy Dost for the ${p.name} plan (${p.students.toLowerCase()}).`)} target="_blank" rel="noopener">Start with a free demo</a>
+                </li>
+              ))}
+            </ul>
+            <a className="file" href={PDF} download="Academy-Dost-Pitch.pdf"><b>Download the pitch (PDF)</b> Pictures of everything, to read later or send to your partner</a>
           </div>
         </section>
 
@@ -198,7 +200,7 @@ export default function Home() {
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src="/site/skilltek-light.svg" alt="SkillTek" width={3060} height={492} />theskilltek.com
           </a>
-          <a href={PDF} download="Academy-Dost-Pitch.pdf">Download the pitch</a><a href="/login">Login</a><p>© Academy Dost</p>
+          <a href={PDF} download="Academy-Dost-Pitch.pdf">Download the pitch</a><a href="/privacy">Privacy</a><a href="/login">Login</a><p>© Academy Dost</p>
         </div>
       </footer>
       <aside aria-label="WhatsApp"><a className="wa" href={chat(HELLO)} target="_blank" rel="noopener" aria-label="Chat with us on WhatsApp"><WhatsApp /></a></aside>
