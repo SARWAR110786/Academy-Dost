@@ -12,6 +12,7 @@ import {
   FileText,
   GraduationCap,
   History,
+  IdCard,
   LayoutDashboard,
   Library,
   ListChecks,
@@ -47,6 +48,7 @@ const ICONS: Record<string, React.ComponentType<{ className?: string }>> = {
   assessment: ClipboardCheck,
   stories: Video,
   activity: History,
+  cards: IdCard,
 };
 
 export type NavItem = {

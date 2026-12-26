@@ -235,6 +235,8 @@ model Student {
   quizStarts   QuizStart[]
   assignmentSubmissions AssignmentSubmission[]
   assessmentMarks       AssessmentMark[]
+  photo       StudentPhoto?
+  issuedCards IssuedCard[]
 
   @@unique([instituteId, admissionNo])
   @@unique([instituteId, id])
@@ -721,6 +723,58 @@ model Logo {
   instituteId String   @id @default(dbgenerated("current_setting('app.institute_id'::text, true)"))
   data        Bytes
   updatedAt   DateTime @updatedAt
+}
+
+// ------------------------- CARDS AND CERTIFICATES -------------------------
+
+// A small JPG picture of a student, for cards and certificates.
+model StudentPhoto {
+  studentId   String   @id
+  instituteId String @default(dbgenerated("current_setting('app.institute_id'::text, true)"))
+  data        Bytes
+  updatedAt   DateTime @default(now()) @updatedAt
+  student     Student  @relation(fields: [studentId], references: [id], onDelete: Cascade)
+}
+
+// The last choice for each kind, so next time the office only picks the students.
+model CardStyle {
+  instituteId String @default(dbgenerated("current_setting('app.institute_id'::text, true)"))
+  kind        String
+  look        Json
+
+  @@id([instituteId, kind])
+}
+
+// Who signs. A change adds a new row, so a certificate keeps the signature it was given with.
+model CardSign {
+  id          String   @id @default(cuid())
+  instituteId String @default(dbgenerated("current_setting('app.institute_id'::text, true)"))
+  name        String   @default("")
+  job         String   @default("")
+  data        Bytes?
+  createdAt   DateTime @default(now())
+  cards       IssuedCard[]
+}
+
+// A card or certificate given to a student. Look and facts are kept as they were on that day.
+model IssuedCard {
+  id          String   @id @default(cuid())
+  instituteId String @default(dbgenerated("current_setting('app.institute_id'::text, true)"))
+  studentId   String
+  kind        String
+  certificate Boolean
+  title       String
+  look        Json
+  facts       Json
+  date        DateTime
+  batch       String
+  signId      String?
+  createdAt   DateTime @default(now())
+  student     Student  @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  sign        CardSign? @relation(fields: [signId], references: [id], onDelete: SetNull)
+
+  @@index([studentId])
+  @@index([batch])
 }
 
 // ------------------------- ACTIVITY RECORD -------------------------
