@@ -18,8 +18,8 @@ export function RemindAll({ people, courses }: { people: Debtor[]; courses: { id
   if (!people.length) return <p className="py-6 text-slate-600">Nobody owes a fee now.</p>;
   return (
     <div className="space-y-5">
-      <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
-        <Select aria-label="Class" className="!w-auto max-w-full" value={course} onChange={(e) => setCourse(e.target.value)}><option value="">All courses</option>{courses.map((c) => <option key={c.id} value={c.id}>{c.title}</option>)}</Select>
+      <div className="space-y-2">
+        <Select aria-label="Class" value={course} onChange={(e) => setCourse(e.target.value)}><option value="">All courses</option>{courses.map((c) => <option key={c.id} value={c.id}>{c.title}</option>)}</Select>
         <label className="flex min-h-11 cursor-pointer items-center gap-3"><input type="checkbox" checked={late} onChange={(e) => setLate(e.target.checked)} className="h-5 w-5 accent-brand-600" />Only after the due date</label>
       </div>
       <div className="rounded-lg border border-brand-200 bg-brand-50 p-5" aria-live="polite">
