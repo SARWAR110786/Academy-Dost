@@ -5,6 +5,8 @@ import type { Role } from "@/lib/session";
 type Account = {
   id: string; name: string; email: string; password: string; role: Role; status: "ACTIVE" | "INACTIVE";
   instituteId: string; instituteStatus: "TRIAL" | "ACTIVE" | "SUSPENDED";
+  /** Null for the owner. A list, also an empty one, is a staff login with limits. Only filled by accountById. */
+  areas: string[] | null; mayDelete: boolean | null;
 };
 
 /**
@@ -16,8 +18,8 @@ async function find(setting: "app.login_email" | "app.login_id", value: string):
     db.$queryRaw`select set_config(${setting}, ${value}, true)`,
     db.$queryRaw<Account[]>`
       select u.id, u.name, u.email, u.password, u.role::text as role, u.status::text as status,
-             u."instituteId", i.status::text as "instituteStatus"
-      from "User" u join "Institute" i on i.id = u."instituteId" limit 2`,
+             u."instituteId", i.status::text as "instituteStatus", s.areas, s."mayDelete"
+      from "User" u join "Institute" i on i.id = u."instituteId" left join "StaffLogin" s on s."userId" = u.id limit 2`,
   ]);
   return rows.length === 1 ? rows[0] : null;
 }

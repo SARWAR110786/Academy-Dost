@@ -2,7 +2,8 @@ import { SignJWT, jwtVerify } from "jose";
 
 export const SESSION_COOKIE = "academydost_session";
 
-export type Role = "ADMIN" | "TEACHER" | "STUDENT";
+/** STAFF is an office login with limits. In the database and in the cookie it is ADMIN; only getSession() says STAFF. */
+export type Role = "ADMIN" | "TEACHER" | "STUDENT" | "STAFF";
 
 export type SessionUser = {
   id: string;
@@ -12,6 +13,9 @@ export type SessionUser = {
   instituteId: string;
   /** The institute's own address (easy in easy.theskilltek.com) where the login was made; empty on the main address. */
   site?: string;
+  /** For STAFF: what the owner has given to this login. */
+  areas?: string[];
+  mayDelete?: boolean;
 };
 
 function getSecret() {
@@ -58,6 +62,7 @@ export async function verifySession(
 export function homeForRole(role: Role): string {
   switch (role) {
     case "ADMIN":
+    case "STAFF":
       return "/admin";
     case "TEACHER":
       return "/teacher";

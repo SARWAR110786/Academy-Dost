@@ -25,7 +25,7 @@ function refresh() {
 }
 
 async function saveStaff__impl(f: FormData) {
-  await requireUser("ADMIN");
+  await requireUser("ADMIN", "money");
   const id = text(f, "id"), teacherId = text(f, "teacherId") || null;
   const back = "/admin/salaries/people";
   const edit = id ? `&edit=${id}` : teacherId ? `&teacher=${teacherId}` : "";
@@ -53,7 +53,7 @@ async function saveStaff__impl(f: FormData) {
 }
 
 async function saveHand__impl(f: FormData) {
-  await requireUser("ADMIN");
+  await requireUser("ADMIN", "money");
   const staffId = text(f, "staffId"), year = readYear(text(f, "year")), month = readMonth(text(f, "month"));
   if (!month || !staffId) return;
   const [bonus, advance, deduction] = [amount(f, "bonus"), amount(f, "advance"), amount(f, "deduction")];
@@ -67,7 +67,7 @@ async function saveHand__impl(f: FormData) {
 }
 
 async function approveMonth__impl(f: FormData) {
-  const user = await requireUser("ADMIN");
+  const user = await requireUser("ADMIN", "money");
   const year = readYear(text(f, "year")), month = readMonth(text(f, "month"));
   if (!month) return;
   const key = monthKey(year, month), today = dateInputValue();
@@ -95,7 +95,7 @@ async function approveMonth__impl(f: FormData) {
 }
 
 async function paySalary__impl(f: FormData) {
-  await requireUser("ADMIN");
+  await requireUser("ADMIN", "money");
   const id = text(f, "id");
   const s = await prisma.salary.findUnique({ where: { id } });
   if (!s?.approvedAt) return;

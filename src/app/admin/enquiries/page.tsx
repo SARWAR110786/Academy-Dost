@@ -1,3 +1,4 @@
+import { requireUser } from "@/lib/guard";
 import { ImportPanel } from "@/components/import-panel";
 import { connection } from "next/server";
 import { Download, Trash2 } from "lucide-react";
@@ -107,6 +108,7 @@ function DownloadButtons({ type }: { type: "admission" | "service" }) {
 }
 
 export default async function AdmissionsPage() {
+  await requireUser("ADMIN", "admissions");
   const [all, institute] = await Promise.all([getData(), prisma.institute.findFirst({ select: { slug: true } })]);
   const admissions = all.filter((e) => !e.service);
   const services = all.filter((e) => e.service);

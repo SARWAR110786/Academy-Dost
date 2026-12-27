@@ -1,3 +1,4 @@
+import { requireUser } from "@/lib/guard";
 import { AskButton } from "@/components/ask";
 import { connection } from "next/server";
 import { prisma } from "@/lib/prisma";
@@ -23,6 +24,7 @@ async function getSettings() {
 }
 
 export default async function SettingsPage({ searchParams }: { searchParams: Promise<{ error?: string; saved?: string }> }) {
+  await requireUser("ADMIN");
   const sp = await searchParams;
   const [s, institute] = await getSettings();
 

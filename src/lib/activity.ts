@@ -1,3 +1,4 @@
+import { AREAS as STAFF_AREAS } from "@/lib/staff-areas";
 import { getSession } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { formatCurrency, formatDate } from "@/lib/utils";
@@ -9,6 +10,7 @@ export const AREAS = {
   salaries: "Salaries",
   letters: "Employee letters",
   cards: "Cards and certificates",
+  staff: "Staff logins",
   students: "Students",
   teachers: "Teachers",
   courses: "Courses",
@@ -128,6 +130,9 @@ export const cardDeleted: Describe = async (f) => {
 export const signSaved: Describe = (f) => ({ area: "cards", action: "Changed the signature", subject: text(f, "name") || "Signature" });
 export const photosSaved: Describe = (f) => { const n = f.getAll("student").length; return { area: "cards", action: "Added photos", subject: `${n} ${n === 1 ? "student" : "students"}` }; };
 export const photoDeleted: Describe = async (f) => { const s = await prisma.student.findUnique({ where: { id: text(f, "id") }, select: { admissionNo: true, user: { select: { name: true } } } }); return s && { area: "cards", action: "Deleted a photo", subject: `${s.user.name} (${s.admissionNo})`, removed: true }; };
+
+export const staffLoginSaved: Describe = (f) => ({ area: "staff", action: text(f, "id") ? "Changed a staff login" : "Added a staff login", subject: text(f, "name"), detail: [f.getAll("area").map((k) => STAFF_AREAS.find((a) => a.key === k)?.name).filter(Boolean).join(", "), f.get("mayDelete") ? "may delete" : "", text(f, "id") && text(f, "password") ? "The password was changed" : ""].filter(Boolean).join("; ") });
+export const staffLoginDeleted: Describe = async (f) => { const u = await prisma.user.findFirst({ where: { id: text(f, "id"), staffLogin: { isNot: null } }, select: { name: true, email: true } }); return u && { area: "staff", action: "Deleted a staff login", subject: `${u.name} (${u.email})`, removed: true }; };
 
 // ---------------------------------------------------------------- people and courses
 export const studentAdded: Describe = (f) => ({ area: "students", action: "Added a student", subject: text(f, "name"), detail: text(f, "email") });

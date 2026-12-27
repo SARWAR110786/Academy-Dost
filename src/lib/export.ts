@@ -1,11 +1,12 @@
 import { PDFDocument, StandardFonts, rgb } from "pdf-lib";
 import { drawLogo, myBrand, pdfLogo } from "@/lib/brand";
-import { getSession, type SessionUser } from "@/lib/auth";
+import { sessionFor, type SessionUser } from "@/lib/auth";
+import type { AreaKey } from "@/lib/staff-areas";
 
 export type Cell = string | number | null | undefined;
 
-export async function getExportAuth(): Promise<SessionUser | null> {
-  const user = await getSession();
+export async function getExportAuth(area: AreaKey): Promise<SessionUser | null> {
+  const user = await sessionFor(area);
   if (!user) return null;
   if (user.role !== "ADMIN" && user.role !== "TEACHER") return null;
   return user;
