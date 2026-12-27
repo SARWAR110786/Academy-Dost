@@ -5,7 +5,7 @@ import { guard } from "@/lib/safe-action";
 import { recorded, courseAdded, courseChanged, courseDeleted } from "@/lib/activity";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { prisma } from "@/lib/prisma";
+import { inTransaction, prisma } from "@/lib/prisma";
 import { requireUser } from "@/lib/guard";
 import { nextNumericCourseCode } from "@/lib/course-code";
 import { parseDateInput } from "@/lib/utils";
@@ -140,7 +140,17 @@ async function deleteCourse__impl(formData: FormData) {
   if (c.students || c.quizzes || c.assignments || c.assessments) {
     redirect("/admin/courses?error=inuse");
   }
-  await prisma.course.delete({ where: { id } });
+  // Its batches go too. A batch with records keeps the course: the delete fails and the office sees "in use".
+  try {
+    await inTransaction<unknown>((tx) => [
+      tx.batchTeacher.deleteMany({ where: { batch: { courseId: id } } }),
+      tx.batchStudent.deleteMany({ where: { batch: { courseId: id } } }),
+      tx.batch.deleteMany({ where: { courseId: id } }),
+      tx.course.delete({ where: { id } }),
+    ]);
+  } catch {
+    redirect("/admin/courses?error=inuse");
+  }
   revalidatePath("/admin/courses");
   revalidatePath("/admin");
 }

@@ -185,6 +185,7 @@ model Course {
   quizzes       Quiz[]
   assignments   Assignment[]
   assessments   Assessment[]
+  batches       Batch[]
 
   @@unique([instituteId, code])
   @@unique([instituteId, id])
@@ -206,6 +207,7 @@ model Teacher {
   bankQuestions QuizBankQuestion[]
   quizzes       Quiz[]
   assignments   Assignment[]
+  batches       BatchTeacher[]
 
   @@unique([instituteId, id])
 }
@@ -238,6 +240,7 @@ model Student {
   assessmentMarks       AssessmentMark[]
   photo       StudentPhoto?
   issuedCards IssuedCard[]
+  batches     BatchStudent[]
 
   @@unique([instituteId, admissionNo])
   @@unique([instituteId, id])
@@ -247,6 +250,8 @@ model Student {
 model Challan {
   id            String        @id @default(cuid())
   instituteId String @default(dbgenerated("current_setting('app.institute_id'::text, true)"))
+  /// The batch; empty for old records and for work set for all batches of a course
+  batchId     String?
   challanNo     String
   studentId     String
   title         String
@@ -268,6 +273,9 @@ model Challan {
 
   student Student @relation(fields: [studentId], references: [id], onDelete: Cascade)
 
+  batch       Batch?   @relation(fields: [batchId], references: [id], onDelete: Restrict)
+
+  @@index([batchId])
   @@index([studentId])
   @@index([status])
   @@index([dueDate])
@@ -299,6 +307,8 @@ model Expense {
 model Attendance {
   id         String           @id @default(cuid())
   instituteId String @default(dbgenerated("current_setting('app.institute_id'::text, true)"))
+  /// The batch; empty for old records and for work set for all batches of a course
+  batchId     String?
   studentId  String
   date       DateTime
   status     AttendanceStatus
@@ -309,6 +319,9 @@ model Attendance {
   student  Student @relation(fields: [studentId], references: [id], onDelete: Cascade)
   markedBy User?   @relation("AttendanceMarkedBy", fields: [markedById], references: [id], onDelete: SetNull)
 
+  batch       Batch?   @relation(fields: [batchId], references: [id], onDelete: Restrict)
+
+  @@index([batchId])
   @@unique([studentId, date])
   @@index([date])
   @@index([instituteId])
@@ -493,6 +506,8 @@ model QuizBankQuestion {
 model Quiz {
   id              String     @id @default(cuid())
   instituteId String @default(dbgenerated("current_setting('app.institute_id'::text, true)"))
+  /// The batch; empty for old records and for work set for all batches of a course
+  batchId     String?
   title           String
   description     String?
   courseId        String
@@ -509,6 +524,9 @@ model Quiz {
   attempts  QuizAttempt[]
   starts    QuizStart[]
 
+  batch       Batch?   @relation(fields: [batchId], references: [id], onDelete: Restrict)
+
+  @@index([batchId])
   @@index([courseId])
   @@index([teacherId])
   @@unique([instituteId, id])
@@ -570,6 +588,8 @@ model QuizAttempt {
 model Assignment {
   id          String       @id @default(cuid())
   instituteId String @default(dbgenerated("current_setting('app.institute_id'::text, true)"))
+  /// The batch; empty for old records and for work set for all batches of a course
+  batchId     String?
   title       String
   description String?
   courseId    String
@@ -585,6 +605,9 @@ model Assignment {
   attachments AssignmentAttachment[]
   submissions AssignmentSubmission[]
 
+  batch       Batch?   @relation(fields: [batchId], references: [id], onDelete: Restrict)
+
+  @@index([batchId])
   @@index([courseId])
   @@index([teacherId])
   @@unique([instituteId, id])
@@ -646,6 +669,8 @@ model AssignmentFile {
 model Assessment {
   id          String   @id @default(cuid())
   instituteId String @default(dbgenerated("current_setting('app.institute_id'::text, true)"))
+  /// The batch; empty for old records and for work set for all batches of a course
+  batchId     String?
   title       String
   type        String
   description String?
@@ -659,6 +684,9 @@ model Assessment {
   course Course           @relation(fields: [courseId], references: [id], onDelete: Cascade)
   marks  AssessmentMark[]
 
+  batch       Batch?   @relation(fields: [batchId], references: [id], onDelete: Restrict)
+
+  @@index([batchId])
   @@index([courseId])
   @@index([date])
   @@unique([instituteId, id])
@@ -811,5 +839,81 @@ model ActivityLog {
 
   @@index([createdAt])
   @@index([area, createdAt])
+  @@index([instituteId])
+}
+
+enum BatchStatus {
+  ACTIVE
+  COMPLETED
+}
+
+/// One running group of a course, with its own time, teacher, students and seats.
+model Batch {
+  id          String      @id @default(cuid())
+  instituteId String      @default(dbgenerated("current_setting('app.institute_id'::text, true)"))
+  courseId    String
+  name        String
+  /// Week days it meets, like ["Mon", "Wed"]
+  days        String[]    @default([])
+  startTime   String?
+  endTime     String?
+  room        String?
+  startDate   DateTime?
+  endDate     DateTime?
+  /// Empty: no limit
+  seats       Int?
+  /// Monthly fee. Empty: the course fee
+  fee         Float?
+  status      BatchStatus @default(ACTIVE)
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
+
+  course      Course         @relation(fields: [courseId], references: [id], onDelete: Restrict)
+  students    BatchStudent[]
+  teachers    BatchTeacher[]
+  attendance  Attendance[]
+  quizzes     Quiz[]
+  assignments Assignment[]
+  assessments Assessment[]
+  challans    Challan[]
+
+  @@unique([instituteId, id])
+  @@index([courseId])
+  @@index([instituteId])
+}
+
+/// A student in a batch from one day to another. leftAt is empty while they are still in it.
+model BatchStudent {
+  id          String    @id @default(cuid())
+  instituteId String    @default(dbgenerated("current_setting('app.institute_id'::text, true)"))
+  batchId     String
+  studentId   String
+  joinedAt    DateTime  @default(now())
+  leftAt      DateTime?
+  /// Monthly fee for this student. Empty: the batch fee
+  fee         Float?
+
+  batch   Batch   @relation(fields: [batchId], references: [id], onDelete: Restrict)
+  student Student @relation(fields: [studentId], references: [id], onDelete: Cascade)
+
+  @@index([batchId])
+  @@index([studentId])
+  @@index([instituteId])
+}
+
+/// The teacher of a batch from one day to another. toDate is empty for the teacher now.
+model BatchTeacher {
+  id          String    @id @default(cuid())
+  instituteId String    @default(dbgenerated("current_setting('app.institute_id'::text, true)"))
+  batchId     String
+  teacherId   String
+  fromDate    DateTime  @default(now())
+  toDate      DateTime?
+
+  batch   Batch   @relation(fields: [batchId], references: [id], onDelete: Restrict)
+  teacher Teacher @relation(fields: [teacherId], references: [id], onDelete: Cascade)
+
+  @@index([batchId])
+  @@index([teacherId])
   @@index([instituteId])
 }

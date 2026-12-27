@@ -54,3 +54,13 @@ export async function inTransaction<T>(steps: (tx: Prisma.TransactionClient) => 
     return done;
   }, { timeout: 30_000 });
 }
+
+/** Work that must read and write together, like taking the last seat of a batch: rows locked here wait for each other. */
+export async function lockedTransaction<T>(work: (tx: Prisma.TransactionClient) => Promise<T>): Promise<T> {
+  const id = await currentInstituteId();
+  await mustBeOpen(id);
+  return db.$transaction(async (tx) => {
+    await tx.$queryRaw`select set_config('app.institute_id', ${id}, true)`;
+    return work(tx);
+  }, { timeout: 30_000 });
+}
