@@ -73,7 +73,7 @@ export function LoginForm({ link }: { link: string }) {
         <div>
           <label htmlFor="password" className="mb-1.5 block text-lg font-semibold text-slate-900">Password</label>
           <div className="relative">
-            <input
+            <input maxLength={72}
               id="password" name="password" type={showPassword ? "text" : "password"} autoComplete="current-password" required value={password} onChange={(e) => setPassword(e.target.value)} className={`${FIELD} pr-16`}
               onFocus={() => { pip.focus = "password"; active(); }} onBlur={() => { if (pip.focus === "password") pip.focus = null; }} onInput={active}
             />
