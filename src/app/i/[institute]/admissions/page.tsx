@@ -2,6 +2,7 @@ import { notFound } from "next/navigation";
 import { instituteBySlug } from "@/lib/account";
 import { asInstitute, prisma } from "@/lib/prisma";
 import { EnquiryForm } from "./EnquiryForm";
+import { batchChoices } from "@/lib/batches";
 
 export const metadata = { title: "Admission" };
 
@@ -13,6 +14,7 @@ async function getData(slug: string) {
   if (!institute) notFound();
   return asInstitute(institute.id, async () => ({
     courses: await prisma.course.findMany({ where: { active: true }, select: { id: true, title: true }, orderBy: { title: "asc" } }),
+    batches: await batchChoices(),
     phone: (await prisma.setting.findFirst({ select: { phone: true } }))?.phone ?? "",
   }));
 }
@@ -25,7 +27,7 @@ const NEXT = [
 
 export default async function AdmissionsPage({ params }: { params: Promise<{ institute: string }> }) {
   const { institute } = await params;
-  const { courses, phone } = await getData(institute);
+  const { courses, batches, phone } = await getData(institute);
   const digits = phone.replace(/\D/g, "").replace(/^0/, "92");
   const whatsapp = digits.length === 12 ? `https://wa.me/${digits}` : "";
 
@@ -42,7 +44,7 @@ export default async function AdmissionsPage({ params }: { params: Promise<{ ins
         <div className="grid overflow-hidden rounded-3xl bg-white shadow-[0_50px_100px_-40px_rgb(6_32_96/0.6)] ring-1 ring-slate-200 lg:grid-cols-[1.6fr_1fr]">
           <div id="apply" className="scroll-mt-28 p-5 sm:p-10 lg:p-12">
             <h2 id="apply-h" className="mb-7 text-[clamp(30px,3.2vw,42px)] text-slate-900">Your details</h2>
-            <div id="enquiry"><EnquiryForm institute={institute} whatsapp={whatsapp} courses={courses} /></div>
+            <div id="enquiry"><EnquiryForm institute={institute} whatsapp={whatsapp} courses={courses} batches={batches} /></div>
           </div>
           <aside id="contact" className="night on-dark scroll-mt-28 p-7 text-white sm:p-10 lg:p-12">
             <h2 className="text-3xl">What happens next</h2>

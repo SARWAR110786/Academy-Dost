@@ -67,12 +67,20 @@ do $$ declare t text; begin
   end loop;
 end $$;
 
+-- A student in two batches is marked in each: one attendance per student, day and batch. Old rows (empty batch) stay one per day.
+alter table "Attendance" drop constraint if exists "Attendance_studentId_date_key";
+drop index if exists "Attendance_studentId_date_key";
+create unique index "Attendance_student_date_batch" on "Attendance"("studentId", date, "batchId") nulls not distinct;
+
 -- Every course gets its first batch, with its students and teacher of today. Old records are not changed.
 -- Every Main batch starts running, also for a course that is switched off: its students may still be active.
 insert into "Batch" (id, "instituteId", "courseId", name, "startDate", "endDate")
   select 'b_' || c.id, c."instituteId", c.id, 'Main batch', c."startDate", c."endDate" from "Course" c;
 insert into "BatchStudent" (id, "instituteId", "batchId", "studentId", "joinedAt", "leftAt")
-  select 'bs_' || s.id, s."instituteId", 'b_' || s."courseId", s.id, s."admissionDate", case when s.status = 'ACTIVE' then null else greatest(s."admissionDate", now()) end
+  -- Joined on the admission day, or on the first day with attendance if that is earlier, so old attendance shows in the batch.
+  select 'bs_' || s.id, s."instituteId", 'b_' || s."courseId", s.id,
+    least(s."admissionDate", coalesce((select min(a.date) from "Attendance" a where a."studentId" = s.id), s."admissionDate")),
+    case when s."exitReason" is null then null else greatest(s."admissionDate", now()) end
   from "Student" s where s."courseId" is not null;
 insert into "BatchTeacher" (id, "instituteId", "batchId", "teacherId", "fromDate")
   select 'bt_' || c.id, c."instituteId", 'b_' || c.id, c."teacherId", c."createdAt" from "Course" c where c."teacherId" is not null;
@@ -133,7 +141,7 @@ create trigger batch_course_teacher after update of "teacherId" on "Course" for 
 create or replace function batch_student_saved() returns trigger language plpgsql as $$
 begin
   if tg_op = 'INSERT' then
-    if new.status = 'ACTIVE' then perform batch_place(new.id, new."courseId", new."instituteId"); end if;
+    if new."exitReason" is null then perform batch_place(new.id, new."courseId", new."instituteId"); end if;
     return new;
   end if;
   -- A new course: the batches of the old course end today; old records stay with them.
@@ -141,7 +149,8 @@ begin
     update "BatchStudent" m set "leftAt" = greatest(m."joinedAt", now()) from "Batch" x
       where x.id = m."batchId" and m."studentId" = new.id and m."leftAt" is null and x."courseId" is not distinct from old."courseId";
   end if;
-  if new.status <> 'ACTIVE' then
+  -- Leaving the institute (dropout, passout) ends every batch. Inactive is only a short login block and keeps the batch.
+  if new."exitReason" is not null then
     update "BatchStudent" set "leftAt" = greatest("joinedAt", now()) where "studentId" = new.id and "leftAt" is null;
   else
     perform batch_place(new.id, new."courseId", new."instituteId");
@@ -149,4 +158,4 @@ begin
   return new;
 end $$;
 create trigger batch_student_added after insert on "Student" for each row execute function batch_student_saved();
-create trigger batch_student_changed after update of "courseId", status on "Student" for each row execute function batch_student_saved();
+create trigger batch_student_changed after update of "courseId", "exitReason" on "Student" for each row execute function batch_student_saved();

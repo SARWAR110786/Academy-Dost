@@ -322,7 +322,8 @@ model Attendance {
   batch       Batch?   @relation(fields: [batchId], references: [id], onDelete: Restrict)
 
   @@index([batchId])
-  @@unique([studentId, date])
+  /// Unique per student, day and batch (empty batch counts as one): a unique index in the migration
+  @@index([studentId, date])
   @@index([date])
   @@index([instituteId])
   @@index([markedById])

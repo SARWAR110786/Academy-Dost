@@ -55,7 +55,7 @@ export default async function CourseBatchesPage({ params, searchParams }: { para
   const moving = sp.move ? members.find((m) => m.id === sp.move) : undefined;
   const addingStudent = open && sp.adding === "1";
   const candidates = addingStudent
-    ? await prisma.student.findMany({ where: { status: "ACTIVE", batches: { none: { batchId: open.id, leftAt: null } } }, orderBy: [{ user: { name: "asc" } }], select: { id: true, admissionNo: true, courseId: true, course: { select: { title: true } }, user: { select: { name: true } } } })
+    ? await prisma.student.findMany({ where: { exitReason: null, batches: { none: { batchId: open.id, leftAt: null } } }, orderBy: [{ user: { name: "asc" } }], select: { id: true, admissionNo: true, courseId: true, course: { select: { title: true } }, user: { select: { name: true } } } })
     : [];
   const running = batches.filter((b) => b.status === "ACTIVE");
   const students = running.reduce((n, b) => n + b.count, 0);

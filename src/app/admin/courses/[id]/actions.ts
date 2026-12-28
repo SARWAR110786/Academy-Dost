@@ -139,8 +139,8 @@ async function addToBatch__impl(f: FormData) {
   const b = await prisma.batch.findUnique({ where: { id: batchId }, select: { courseId: true, seats: true, status: true } });
   if (!b) redirect("/admin/courses");
   const back = (k: string) => page(b.courseId, `?batch=${batchId}&adding=1&error=${k}`);
-  const s = await prisma.student.findUnique({ where: { id: studentId }, select: { status: true, courseId: true } });
-  if (!s || s.status !== "ACTIVE" || b.status !== "ACTIVE") redirect(back("student"));
+  const s = await prisma.student.findUnique({ where: { id: studentId }, select: { exitReason: true, courseId: true } });
+  if (!s || s.exitReason !== null || b.status !== "ACTIVE") redirect(back("student"));
   const extra = f.get("extra") === "yes" && (await isOwner());
   const fee = text(f, "fee", 12) ? Number(text(f, "fee", 12)) : null;
   if (fee !== null && (!Number.isFinite(fee) || fee < 0 || fee > 10_000_000)) redirect(back("fee"));
