@@ -437,8 +437,11 @@ model Notice {
   pinned      Boolean      @default(false)
   createdById String?
   createdAt   DateTime     @default(now())
+  /// Only for one batch (its students and its teacher). Empty: everyone
+  batchId     String?
 
   createdBy User? @relation("NoticeCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
+  batch     Batch? @relation(fields: [batchId], references: [id], onDelete: Restrict)
 
   @@index([instituteId])
   @@index([createdById])
@@ -877,6 +880,7 @@ model Batch {
   assignments Assignment[]
   assessments Assessment[]
   challans    Challan[]
+  notices     Notice[]
 
   @@unique([instituteId, id])
   @@index([courseId])

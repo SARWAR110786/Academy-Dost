@@ -9,6 +9,7 @@ import { PortalCover, Ring } from "@/components/portal-cover";
 import { challanBalance } from "@/lib/challan";
 import { formatCurrency, formatDate, percent } from "@/lib/utils";
 import { StudentTopRank } from "@/components/student-top-rank";
+import { noticesFor, studentScope } from "@/lib/batches";
 
 async function getData(studentId: string, courseId: string | null) {
   await connection();
@@ -17,7 +18,7 @@ async function getData(studentId: string, courseId: string | null) {
   const has = scope.batchIds.length > 0 || scope.courseIds.length > 0;
   const [notices, present, days, challans, quizzes, assignments] = await Promise.all([
     prisma.notice.findMany({
-      where: { OR: [{ target: "ALL" }, { target: "STUDENTS" }] },
+      where: noticesFor("STUDENTS", (await studentScope(studentId)).batchIds),
       orderBy: [{ pinned: "desc" }, { createdAt: "desc" }],
       take: 4,
     }),

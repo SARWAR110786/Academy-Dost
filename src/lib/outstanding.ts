@@ -2,6 +2,7 @@ import { MONTHS, isOverdue, monthName, payableAmount } from "@/lib/challan";
 import { prisma } from "@/lib/prisma";
 import { reminderText, whatsappNumber } from "@/lib/reminder";
 import { dateInputValue } from "@/lib/utils";
+import { feeScope } from "@/lib/batches";
 
 export type Owing = {
   id: string; name: string; roll: string; course: string; courseId: string; active: boolean;
@@ -11,15 +12,18 @@ export type Owing = {
 };
 
 /** Everyone who still owes a fee today, the largest amount first. The amounts are worked out the same way as on Fee challans. */
-export async function outstanding(course: string) {
-  const [challans, setting] = await Promise.all([
+export async function outstanding(course: string, batch?: string) {
+  // A fee belongs to the batch on its challan; old challans to the course's first batch.
+  const scope = await feeScope(course, batch);
+  const [found, setting] = await Promise.all([
     prisma.challan.findMany({
-      where: { status: { not: "PAID" }, ...(course ? { student: { courseId: course } } : {}) },
+      where: { status: { not: "PAID" }, ...scope.where },
       include: { student: { include: { user: true, course: { select: { title: true } } } } },
       orderBy: { dueDate: "asc" },
     }),
     prisma.setting.findFirst({ select: { instituteName: true } }),
   ]);
+  const challans = found;
   const today = Date.now(), map = new Map<string, Owing>();
   for (const c of challans) {
     const left = payableAmount(c) - c.paidAmount;

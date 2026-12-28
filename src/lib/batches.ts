@@ -213,3 +213,41 @@ export async function teacherSeesResult(scope: Scope, work: { batchId: string | 
   if (!scope.courseIds.includes(work.courseId)) return false;
   return (await prisma.batchStudent.count({ where: { studentId, leftAt: null, batchId: { in: scope.batchIds }, batch: { courseId: work.courseId } } })) > 0;
 }
+
+/** Notices a student or teacher sees: for everyone, or for one of their own batches. */
+export function noticesFor(target: "STUDENTS" | "TEACHERS", batchIds: string[]) {
+  return { target: { in: ["ALL", target] as ("ALL" | "STUDENTS" | "TEACHERS")[] }, OR: [{ batchId: null }, { batchId: { in: batchIds } }] };
+}
+
+/**
+ * The batch each student's old fees (challans with no batch) belong to: their batch of their own course, the first one
+ * they are in now, or the last one they were in. So the batches of a course add up to the course total.
+ */
+export async function homeBatches(studentIds: string[]) {
+  const rows = studentIds.length
+    ? await prisma.batchStudent.findMany({
+        where: { studentId: { in: studentIds } },
+        orderBy: { joinedAt: "asc" },
+        select: { studentId: true, batchId: true, leftAt: true, batch: { select: { courseId: true } }, student: { select: { courseId: true } } },
+      })
+    : [];
+  const home = new Map<string, string>();
+  for (const r of rows.filter((x) => x.batch.courseId === x.student.courseId && x.leftAt === null)) if (!home.has(r.studentId)) home.set(r.studentId, r.batchId);
+  for (const r of rows.filter((x) => x.batch.courseId === x.student.courseId).reverse()) if (!home.has(r.studentId)) home.set(r.studentId, r.batchId);
+  return home;
+}
+
+/**
+ * Fee challans of a course (old ones of its students and those of its batches), or of one batch. Old challans (no
+ * batch) are from before batches, so they stay with the course's first batch, like other old records.
+ */
+export async function feeScope(course: string, batch?: string) {
+  if (batch) {
+    const b = await prisma.batch.findUnique({ where: { id: batch }, select: { id: true, courseId: true } });
+    if (!b) return { where: { id: "__none__" } };
+    const first = await prisma.batch.findFirst({ where: { courseId: b.courseId }, orderBy: { createdAt: "asc" }, select: { id: true } });
+    return { where: first?.id === b.id ? { OR: [{ batchId: b.id }, { batchId: null, student: { courseId: b.courseId } }] } : { batchId: b.id } };
+  }
+  if (!course) return { where: {} };
+  return { where: { OR: [{ batchId: null, student: { courseId: course } }, { batch: { courseId: course } }] } };
+}
