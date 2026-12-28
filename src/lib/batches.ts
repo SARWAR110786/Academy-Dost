@@ -116,7 +116,7 @@ export async function chooseBatch(studentId: string, courseId: string, batchId: 
   return lockedTransaction(async (tx) => {
     const target = await tx.batch.findFirst({ where: { id: batchId, courseId, status: "ACTIVE" }, select: { id: true, seats: true } });
     if (!target) return false;
-    await tx.$queryRaw`select id from "Batch" where id = ${target.id} for update`;
+    await tx.$queryRaw`select id from public."Batch" where id = ${target.id} for update`;
     const now = await tx.batchStudent.findFirst({ where: { studentId, leftAt: null, batch: { courseId } } });
     if (now?.batchId === target.id) return true;
     const taken = await tx.batchStudent.count({ where: { batchId: target.id, leftAt: null } });

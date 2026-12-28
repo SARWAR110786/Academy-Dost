@@ -78,7 +78,7 @@ async function saveAttendance__impl(formData: FormData) {
   if (saves.length || clears.length) {
     await lockedTransaction(async (tx) => {
       // One save at a time per batch, so two people marking together cannot make two rows.
-      await tx.$queryRaw`select id from "Batch" where id = ${batch.id} for update`;
+      await tx.$queryRaw`select id from public."Batch" where id = ${batch.id} for update`;
       const ids = [...saves.map((e) => e.studentId), ...clears];
       const rows = await tx.attendance.findMany({ where: { studentId: { in: ids }, date, OR: [{ batchId: batch.id }, { batchId: null }] } });
       // The row of this batch; for the student's own course also an old row without a batch.
