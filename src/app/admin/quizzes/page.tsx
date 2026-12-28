@@ -1,3 +1,4 @@
+import { OPEN_COURSE } from "@/lib/batches";
 import { classLabel } from "@/lib/work-class";
 import Link from "next/link";
 import { connection } from "next/server";
@@ -13,6 +14,7 @@ async function getData() {
   await connection();
   const [courses, quizzes] = await Promise.all([
     prisma.course.findMany({
+      where: OPEN_COURSE,
       orderBy: { title: "asc" },
       include: { _count: { select: { students: true } } },
     }),

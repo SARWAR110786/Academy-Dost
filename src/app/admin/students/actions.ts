@@ -1,6 +1,6 @@
 "use server";
 
-import { chooseBatch } from "@/lib/batches";
+import { OPEN_COURSE, chooseBatch } from "@/lib/batches";
 import { PlanEnded } from "@/lib/my-plan";
 import { isKnownNumber } from "@/lib/sign-in-name";
 
@@ -448,6 +448,7 @@ async function importStudents__impl(formData: FormData) {
   const dataRows = rows.slice(1);
 
   const courses = await prisma.course.findMany({
+    where: OPEN_COURSE,
     select: { id: true, title: true, code: true },
   });
   const courseByTitle = new Map(courses.map((c) => [c.title.toLowerCase(), c.id]));

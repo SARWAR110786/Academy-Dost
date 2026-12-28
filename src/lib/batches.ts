@@ -245,9 +245,26 @@ export async function feeScope(course: string, batch?: string) {
   if (batch) {
     const b = await prisma.batch.findUnique({ where: { id: batch }, select: { id: true, courseId: true } });
     if (!b) return { where: { id: "__none__" } };
-    const first = await prisma.batch.findFirst({ where: { courseId: b.courseId }, orderBy: { createdAt: "asc" }, select: { id: true } });
-    return { where: first?.id === b.id ? { OR: [{ batchId: b.id }, { batchId: null, student: { courseId: b.courseId } }] } : { batchId: b.id } };
+    const first = await firstBatchOf(b.courseId);
+    return { where: first === b.id ? { OR: [{ batchId: b.id }, { batchId: null, student: { courseId: b.courseId } }] } : { batchId: b.id } };
   }
   if (!course) return { where: {} };
   return { where: { OR: [{ batchId: null, student: { courseId: course } }, { batch: { courseId: course } }] } };
+}
+
+/** Courses not joined into another course. A joined course is hidden; its batch lives in the other course now. */
+export const OPEN_COURSE = { joinedBatches: { none: {} } };
+
+/**
+ * The batch that holds a course's records from before batches (they have no batch): its Main batch, made for every
+ * course with the id "b_" + course id, or else its oldest batch. Records of a joined course got their own batch.
+ */
+export function firstBatches(batches: { id: string; courseId: string; createdAt: Date }[]) {
+  const first = new Map<string, string>();
+  for (const b of [...batches].sort((x, y) => x.createdAt.getTime() - y.createdAt.getTime())) if (!first.has(b.courseId)) first.set(b.courseId, b.id);
+  for (const b of batches) if (b.id === `b_${b.courseId}`) first.set(b.courseId, b.id);
+  return first;
+}
+export async function firstBatchOf(courseId: string) {
+  return firstBatches(await prisma.batch.findMany({ where: { courseId }, select: { id: true, courseId: true, createdAt: true } })).get(courseId);
 }

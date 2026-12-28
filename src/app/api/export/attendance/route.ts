@@ -2,7 +2,7 @@ import type { NextRequest } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getExportAuth, csvResponse, pdfResponse, type Cell } from "@/lib/export";
 import { dateInputValue, parseDateInput, percent } from "@/lib/utils";
-import { teacherScope } from "@/lib/batches";
+import { firstBatchOf, teacherScope } from "@/lib/batches";
 
 function slug(value: string): string {
   return value.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
@@ -50,8 +50,10 @@ export async function GET(req: NextRequest) {
   const ids = students.map((s) => s.id);
   const own = new Set(students.filter((s) => s.courseId === course.id).map((s) => s.id));
   // For a batch: its own rows, and rows from before batches of students of this course.
+  // Old rows (no batch) are the course's first batch's rows.
+  const first = batch ? await firstBatchOf(course.id) : null;
   const inScope = <T extends { studentId: string; batchId: string | null }>(rows: T[]) =>
-    batch ? rows.filter((r) => r.batchId === batch!.id || (r.batchId === null && own.has(r.studentId))) : rows;
+    batch ? rows.filter((r) => r.batchId === batch!.id || (r.batchId === null && own.has(r.studentId) && first === batch!.id)) : rows;
   // Whole course: rows from before batches and rows of this course's batches (not another course's).
   const bOnly = batch ? { OR: [{ batchId: batch.id }, { batchId: null }] } : { OR: [{ batchId: null }, { batch: { courseId: course.id } }] };
 

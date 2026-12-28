@@ -1,7 +1,7 @@
 import { prisma } from "@/lib/prisma";
 import type { SessionUser } from "@/lib/auth";
 import type { Prisma } from "@/generated/prisma/client";
-import { scopeStudentIds, sees, teacherScope } from "@/lib/batches";
+import { OPEN_COURSE, scopeStudentIds, sees, teacherScope } from "@/lib/batches";
 import { classOptions, readClass } from "@/lib/work-class";
 
 export const ASSESSMENT_TYPES = [
@@ -31,7 +31,7 @@ export function assessmentsPath(role: "ADMIN" | "TEACHER") {
 export async function manageableCourses(user: SessionUser | null) {
   if (!user) return null;
   if (user.role === "ADMIN") {
-    return prisma.course.findMany({ orderBy: { title: "asc" }, select: { id: true, title: true } });
+    return prisma.course.findMany({ where: OPEN_COURSE, orderBy: { title: "asc" }, select: { id: true, title: true } });
   }
   if (user.role === "TEACHER") {
     // The courses of the teacher's batches.

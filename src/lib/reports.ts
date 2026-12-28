@@ -2,6 +2,7 @@ import { monthKey, monthKeyOf } from "@/lib/finance";
 import { prisma } from "@/lib/prisma";
 import { dateInputValue } from "@/lib/utils";
 import { attendanceDays, batchMonth, workFor } from "@/lib/batch-month";
+import { OPEN_COURSE } from "@/lib/batches";
 
 /**
  * What every student did in one month. The percentages follow the same rules as the Performance page (lib/performance.ts):
@@ -20,7 +21,7 @@ const pct = (got: number, of: number) => (of > 0 ? Math.round((got / of) * 1000)
 
 /** The classes to pick in reports: each course, and for a course with more batches also each batch. */
 export async function reportClasses() {
-  const all = await prisma.course.findMany({ select: { id: true, title: true, batches: { select: { id: true, name: true }, orderBy: { createdAt: "asc" } } }, orderBy: { title: "asc" } });
+  const all = await prisma.course.findMany({ where: OPEN_COURSE, select: { id: true, title: true, batches: { select: { id: true, name: true }, orderBy: { createdAt: "asc" } } }, orderBy: { title: "asc" } });
   return all.flatMap((c) => (c.batches.length > 1 ? [{ id: c.id, title: `${c.title}, all batches` }, ...c.batches.map((b) => ({ id: b.id, title: `${c.title}, ${b.name}` }))] : [{ id: c.id, title: c.title }]));
 }
 

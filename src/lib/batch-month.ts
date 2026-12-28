@@ -1,5 +1,6 @@
 import { prisma } from "@/lib/prisma";
 import { dateInputValue } from "@/lib/utils";
+import { firstBatches } from "@/lib/batches";
 
 type Member = { batchId: string; courseId: string; from: string; until: string | null };
 
@@ -8,12 +9,14 @@ type Member = { batchId: string; courseId: string; from: string; until: string |
  * Work for one batch counts only for its students; work with no batch counts for the whole course, as before batches.
  */
 export async function batchMonth(studentIds: string[], from: Date, until: Date) {
-  const rows = studentIds.length
-    ? await prisma.batchStudent.findMany({
+  const [rows, all] = await Promise.all([studentIds.length
+    ? prisma.batchStudent.findMany({
         where: { studentId: { in: studentIds }, joinedAt: { lt: until }, OR: [{ leftAt: null }, { leftAt: { gt: from } }] },
         select: { studentId: true, batchId: true, joinedAt: true, leftAt: true, batch: { select: { courseId: true } } },
       })
-    : [];
+    : [], prisma.batch.findMany({ select: { id: true, courseId: true, createdAt: true } })]);
+  // Records with no batch are from before batches: they belong to the course's first batch.
+  const first = firstBatches(all);
   const of = new Map<string, Member[]>();
   for (const r of rows) of.set(r.studentId, [...(of.get(r.studentId) ?? []), { batchId: r.batchId, courseId: r.batch.courseId, from: dateInputValue(r.joinedAt), until: r.leftAt ? dateInputValue(r.leftAt) : null }]);
   const list = (s: string) => of.get(s) ?? [];
@@ -22,6 +25,8 @@ export async function batchMonth(studentIds: string[], from: Date, until: Date) 
     inBatch: (s: string, b: string) => list(s).some((m) => m.batchId === b),
     /** In this batch on this day. */
     onDay: (s: string, b: string, day: string) => list(s).some((m) => m.batchId === b && m.from <= day && (m.until === null || day < m.until)),
+    /** The first batch of a course: old records (no batch) are its records. */
+    firstOf: (courseId: string) => first.get(courseId),
     /** The student's batches of one course in the window. */
     batchesIn: (s: string, courseId: string) => [...new Set(list(s).filter((m) => m.courseId === courseId).map((m) => m.batchId))],
   };
@@ -62,7 +67,10 @@ export function attendanceDays(
   const days = new Map<string, { held: number; present: number; absent: string[] }>();
   const classDays = new Map<string, Set<string>>();
   for (const p of pupils) {
-    const all = new Set([...(held.get(`c:${p.courseId}`) ?? [])].filter((d) => d >= p.joined));
+    // Old days (no batch) are the first batch's days: they count while the student was in it, or if they have no batch.
+    const first = m.firstOf(p.courseId), none = !m.batchesIn(p.id, p.courseId).length;
+    const oldDays = only && only !== first ? [] : [...(held.get(`c:${p.courseId}`) ?? [])];
+    const all = new Set(oldDays.filter((d) => d >= p.joined && (none || (first !== undefined && m.onDay(p.id, first, d)))));
     for (const b of only ? [only] : m.batchesIn(p.id, p.courseId)) {
       for (const d of held.get(`b:${b}`) ?? []) if (d >= p.joined && m.onDay(p.id, b, d)) all.add(d);
     }
@@ -72,6 +80,7 @@ export function attendanceDays(
   // Days the class met: for each course (or the one batch), old days and its batches' days together.
   for (const [key, set] of held) {
     const c = key.startsWith("c:") ? key.slice(2) : batchCourse.get(key.slice(2))!;
+    if (only && key.startsWith("c:") && m.firstOf(c) !== only) continue;
     const id = only ?? c;
     classDays.set(id, new Set([...(classDays.get(id) ?? []), ...set]));
   }

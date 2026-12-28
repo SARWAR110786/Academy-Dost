@@ -2,7 +2,7 @@ import { MONTHS } from "@/lib/challan";
 import { countedIn, monthKey, monthKeyOf } from "@/lib/finance";
 import { prisma } from "@/lib/prisma";
 import { dateInputValue, formatCurrency } from "@/lib/utils";
-import { homeBatches } from "@/lib/batches";
+import { firstBatches, homeBatches } from "@/lib/batches";
 
 export type Line = { label: string; how: string; amount: number };
 export type Pay = { payFixed: number | null; payPercent: number | null; payPerStudent: number | null; payProfit: number | null; countAllStudents: boolean };
@@ -85,12 +85,11 @@ export async function salariesOf(year: number, month: number) {
  */
 async function teachersOfFees(fees: { batchId: string | null; courseId: string | null; studentId: string; paidDate: Date | null; updatedAt: Date }[], activeIds: string[]) {
   const [batches, open] = await Promise.all([
-    prisma.batch.findMany({ orderBy: { createdAt: "asc" }, select: { id: true, courseId: true, teachers: { select: { teacherId: true, fromDate: true, toDate: true } } } }),
+    prisma.batch.findMany({ select: { id: true, courseId: true, createdAt: true, teachers: { select: { teacherId: true, fromDate: true, toDate: true } } } }),
     prisma.batchStudent.findMany({ where: { leftAt: null, studentId: { in: activeIds } }, select: { studentId: true, batchId: true } }),
   ]);
   const home = await homeBatches(activeIds);
-  const byId = new Map(batches.map((b) => [b.id, b])), first = new Map<string, string>();
-  for (const b of batches) if (!first.has(b.courseId)) first.set(b.courseId, b.id);
+  const byId = new Map(batches.map((b) => [b.id, b])), first = firstBatches(batches);
   // Old challans (no batch) are from before batches: they stay with the course's first batch and its teacher.
   const batchOf = (f: (typeof fees)[number]) => f.batchId ?? (f.courseId ? first.get(f.courseId) : undefined);
   // The teacher of the batch on the day the fee was paid.

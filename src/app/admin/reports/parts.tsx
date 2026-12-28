@@ -1,3 +1,4 @@
+import { OPEN_COURSE } from "@/lib/batches";
 import type { ReactNode } from "react";
 import { ReportFilter } from "@/components/report-filter";
 import { ReportTabs } from "@/components/report-tabs";
@@ -13,7 +14,7 @@ export type Search = Partial<Record<"year" | "month" | "course" | "student", str
 /** The month and the class from the address. Without a month it is this month. */
 export async function choice(sp: Search) {
   const today = dateInputValue(), year = readYear(sp.year), month = readMonth(sp.month) ?? (year === Number(today.slice(0, 4)) ? Number(today.slice(5, 7)) : 12);
-  const all = await prisma.course.findMany({ select: { id: true, title: true, batches: { select: { id: true, name: true }, orderBy: { createdAt: "asc" } } }, orderBy: { title: "asc" } });
+  const all = await prisma.course.findMany({ where: OPEN_COURSE, select: { id: true, title: true, batches: { select: { id: true, name: true }, orderBy: { createdAt: "asc" } } }, orderBy: { title: "asc" } });
   // A course with more than one batch can be shown whole or one batch at a time (?course= a batch id).
   const courses = await reportClasses();
   const own = all.find((c) => c.batches.length > 1 && c.batches.some((b) => b.id === sp.course)), batch = own?.batches.find((b) => b.id === sp.course);

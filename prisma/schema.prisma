@@ -185,7 +185,8 @@ model Course {
   quizzes       Quiz[]
   assignments   Assignment[]
   assessments   Assessment[]
-  batches       Batch[]
+  batches       Batch[] @relation("CourseBatches")
+  joinedBatches Batch[] @relation("JoinedBatches")
 
   @@unique([instituteId, code])
   @@unique([instituteId, id])
@@ -872,7 +873,14 @@ model Batch {
   createdAt   DateTime    @default(now())
   updatedAt   DateTime    @updatedAt
 
-  course      Course         @relation(fields: [courseId], references: [id], onDelete: Restrict)
+  /// Set when this batch came from another course by "Join courses": the old course, hidden while joined
+  joinedFromId String?
+  joinedAt     DateTime?
+  /// What the join moved besides the batch (quiz bank, enquiries), so Undo can put it back
+  joinUndo     Json?
+
+  course      Course         @relation("CourseBatches", fields: [courseId], references: [id], onDelete: Restrict)
+  joinedFrom  Course?        @relation("JoinedBatches", fields: [joinedFromId], references: [id], onDelete: Restrict)
   students    BatchStudent[]
   teachers    BatchTeacher[]
   attendance  Attendance[]
@@ -884,6 +892,7 @@ model Batch {
 
   @@unique([instituteId, id])
   @@index([courseId])
+  @@index([joinedFromId])
   @@index([instituteId])
 }
 

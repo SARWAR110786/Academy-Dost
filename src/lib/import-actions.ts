@@ -1,5 +1,6 @@
 "use server";
 
+import { OPEN_COURSE } from "@/lib/batches";
 import bcrypt from "bcryptjs";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
@@ -86,7 +87,7 @@ async function plan(kind: ImportKind, rows: Row[], date: (s: string) => string |
   }
 
   if (kind === "teachers") {
-    const courses = new Map((await prisma.course.findMany({ select: { id: true, title: true, teacherId: true } })).map((c) => [lower(c.title), c]));
+    const courses = new Map((await prisma.course.findMany({ where: OPEN_COURSE, select: { id: true, title: true, teacherId: true } })).map((c) => [lower(c.title), c]));
     const known = new Map<string, Awaited<ReturnType<typeof accountByEmail>>>();
     for (const r of rows) { const e = r.get("email").toLowerCase(); if (e && !known.has(e)) known.set(e, await accountByEmail(e)); }
     const seen = new Set<string>(), given = new Set<string>();
@@ -199,7 +200,7 @@ async function plan(kind: ImportKind, rows: Row[], date: (s: string) => string |
   }
 
   if (kind === "admissions") {
-    const courses = new Map((await prisma.course.findMany({ select: { id: true, title: true } })).map((c) => [lower(c.title), c.id]));
+    const courses = new Map((await prisma.course.findMany({ where: OPEN_COURSE, select: { id: true, title: true } })).map((c) => [lower(c.title), c.id]));
     const old = new Set((await prisma.enquiry.findMany({ select: { name: true, phone: true } })).map((e) => `${lower(e.name)}|${normalizePhone(e.phone ?? "") ?? ""}`));
     return sort(rows, (r) => {
       const name = r.get("name").slice(0, 120), phone = normalizePhone(r.get("phone")), email = r.get("email"), course = r.get("course"), got = r.get("received");
