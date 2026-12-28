@@ -62,7 +62,8 @@ async function saveAttendance__impl(formData: FormData) {
   if (!batch) redirect(back);
   if (batch.status === "COMPLETED") redirect(`${back}${back.includes("?") ? "&" : "?"}error=completed`);
   if (user.role === "TEACHER") {
-    const theirs = batch.teachers.some((t) => t.teacher.userId === user.id) || (!batch.teachers.length && batch.course.teacher?.userId === user.id);
+    // Only the batch's teacher now; a batch given to someone else is closed to the old teacher.
+    const theirs = batch.teachers.some((t) => t.teacher.userId === user.id);
     if (!theirs) redirect("/teacher/attendance");
   }
   const submittedIds = Array.from(new Set([...toSave.map((entry) => entry.studentId), ...toClear]));

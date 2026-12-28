@@ -1,3 +1,4 @@
+import { classLabel } from "@/lib/work-class";
 import Link from "next/link";
 import { connection } from "next/server";
 import { prisma } from "@/lib/prisma";
@@ -18,7 +19,8 @@ async function getData() {
     prisma.quiz.findMany({
       orderBy: { createdAt: "desc" },
       include: {
-        course: { select: { id: true, title: true } },
+        course: { select: { id: true, title: true, _count: { select: { batches: true } } } },
+        batch: { select: { name: true } },
         teacher: { include: { user: { select: { name: true } } } },
         _count: { select: { questions: true, attempts: true } },
       },
@@ -81,7 +83,7 @@ export default async function AdminQuizzesPage({
           subtitle="Click a quiz to view attempts with student names and marks"
           action={<CourseFilterSelect courses={courses.map((c) => ({ id: c.id, title: `${c.title} (${c._count.students})` }))} value={courseFilter} />}
         />
-        <Table head={["Quiz", "Course", "Teacher", "Questions", "Marks", "Attempts", "Status"]}>
+        <Table head={["Quiz", "Class", "Teacher", "Questions", "Marks", "Attempts", "Status"]}>
           {visibleQuizzes.map((q) => (
             <tr key={q.id} className={cn("hover:bg-slate-50", sp.quiz === q.id && "bg-brand-50")}>
               <td className="px-4 py-3">
@@ -93,7 +95,7 @@ export default async function AdminQuizzesPage({
                 </Link>
                 {sp.quiz === q.id && <span className="block text-sm text-brand-600">Details are below</span>}
               </td>
-              <td className="px-4 py-3 text-slate-600">{q.course.title}</td>
+              <td className="px-4 py-3 text-slate-600">{classLabel(q)}</td>
               <td className="px-4 py-3 text-slate-600">{q.teacher.user.name}</td>
               <td className="px-4 py-3 text-slate-600">{q._count.questions}</td>
               <td className="px-4 py-3 text-slate-600">{q.totalMarks}</td>

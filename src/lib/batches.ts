@@ -50,7 +50,7 @@ export type CourseBatch = Awaited<ReturnType<typeof batchesOf>>[number];
 export async function classList(teacherUserId?: string) {
   const rows = await prisma.batch.findMany({
     where: teacherUserId
-      ? { OR: [{ teachers: { some: { toDate: null, teacher: { userId: teacherUserId } } } }, { course: { teacher: { userId: teacherUserId } }, teachers: { none: { toDate: null } } }] }
+      ? { teachers: { some: { toDate: null, teacher: { userId: teacherUserId } } } }
       : {},
     orderBy: [{ course: { title: "asc" } }, { status: "asc" }, { createdAt: "asc" }],
     select: { id: true, name: true, status: true, courseId: true, course: { select: { title: true, _count: { select: { batches: true } } } } },
@@ -130,4 +130,86 @@ export async function chooseBatch(studentId: string, courseId: string, batchId: 
     await tx.batchStudent.create({ data: { batchId: target.id, studentId, fee: now?.fee ?? null } });
     return true;
   });
+}
+
+/**
+ * A teacher's access comes only from the batches given to them now (also completed ones, to look back).
+ * courseIds are the courses of those batches. A teacher with no batch gets empty lists.
+ */
+export async function teacherScope(userId: string) {
+  const t = await prisma.teacher.findUnique({
+    where: { userId },
+    select: {
+      id: true,
+      batches: {
+        where: { toDate: null },
+        orderBy: { batch: { course: { title: "asc" } } },
+        select: { batch: { select: { id: true, name: true, status: true, days: true, startTime: true, endTime: true, room: true, seats: true, courseId: true, course: { select: { title: true, _count: { select: { batches: true } } } } } } },
+      },
+    },
+  });
+  const batches = (t?.batches ?? []).map(({ batch: b }) => ({
+    ...b,
+    completed: b.status === "COMPLETED",
+    title: b.course._count.batches > 1 ? `${b.course.title}, ${b.name}` : b.course.title,
+  }));
+  return { teacherId: t?.id ?? null, batches, batchIds: batches.map((b) => b.id), courseIds: [...new Set(batches.map((b) => b.courseId))] };
+}
+export type Scope = { batchIds: string[]; courseIds: string[] };
+
+/** Work (quizzes, assignments, assessments) for these batches: made for one of them, or for all batches of their course. */
+export function workOf(scope: Scope) {
+  return { OR: [{ batchId: { in: scope.batchIds } }, { batchId: null, courseId: { in: scope.courseIds } }] };
+}
+
+/** A teacher may change work of their batches, and their own work made for all batches of their course. */
+export function mayEdit(scope: Scope & { teacherId: string | null }, item: { batchId: string | null; courseId: string; teacherId: string | null }) {
+  if (item.batchId) return scope.batchIds.includes(item.batchId);
+  return scope.courseIds.includes(item.courseId) && item.teacherId === scope.teacherId;
+}
+
+/** The students a teacher can see: in one of their batches now. With a course, only that course's batches. */
+export async function scopeStudentIds(scope: Scope, courseId?: string, batchId?: string | null) {
+  const ids = batchId ? scope.batchIds.filter((b) => b === batchId) : scope.batchIds;
+  if (!ids.length) return [];
+  const rows = await prisma.batchStudent.findMany({
+    where: { batchId: { in: ids }, leftAt: null, ...(courseId ? { batch: { courseId } } : {}) },
+    select: { studentId: true },
+  });
+  return [...new Set(rows.map((r) => r.studentId))];
+}
+
+/** A student's batches now, their courses, and the timing to show them. */
+export async function studentScope(studentId: string) {
+  const rows = await prisma.batchStudent.findMany({
+    where: { studentId, leftAt: null },
+    orderBy: { joinedAt: "asc" },
+    select: { batch: { select: { id: true, name: true, days: true, startTime: true, endTime: true, room: true, status: true, courseId: true, course: { select: { title: true } }, teachers: { where: { toDate: null }, select: { teacher: { select: { user: { select: { name: true } } } } } } } } },
+  });
+  const batches = rows.map(({ batch: b }) => ({ ...b, teacher: b.teachers[0]?.teacher.user.name ?? null }));
+  return { batches, batchIds: batches.map((b) => b.id), courseIds: [...new Set(batches.map((b) => b.courseId))] };
+}
+
+/** For a teacher with no profile: no batches, nothing to open. */
+export const NO_SCOPE: Awaited<ReturnType<typeof teacherScope>> = { teacherId: null, batches: [], batchIds: [], courseIds: [] };
+
+/** What a student may see: their batches now, and their own course for work made for all batches. */
+export async function studentWork(student: { id: string; courseId: string | null }) {
+  const s = await studentScope(student.id);
+  return { ...s, courseIds: [...new Set([...s.courseIds, ...(student.courseId ? [student.courseId] : [])])] };
+}
+
+/** True if the work is for one of these batches, or for all batches of one of these courses. */
+export function sees(scope: Scope, item: { batchId: string | null; courseId: string }) {
+  return item.batchId ? scope.batchIds.includes(item.batchId) : scope.courseIds.includes(item.courseId);
+}
+
+/**
+ * A teacher may see (and mark) one student's result on a piece of work: work of their batch, or work made
+ * for all batches of their course when the student is in one of their batches of that course.
+ */
+export async function teacherSeesResult(scope: Scope, work: { batchId: string | null; courseId: string }, studentId: string) {
+  if (work.batchId) return scope.batchIds.includes(work.batchId);
+  if (!scope.courseIds.includes(work.courseId)) return false;
+  return (await prisma.batchStudent.count({ where: { studentId, leftAt: null, batchId: { in: scope.batchIds }, batch: { courseId: work.courseId } } })) > 0;
 }

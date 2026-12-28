@@ -5,7 +5,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { accountByEmail } from "@/lib/account";
 import { recorded, type Area } from "@/lib/activity";
-import { manageableCourses } from "@/lib/assessments";
+import { assessmentAccess, opensAssessment, sheetWhere } from "@/lib/assessments";
 import { sessionFor } from "@/lib/auth";
 import { normalizeRollInput } from "@/lib/certificate";
 import { monthName } from "@/lib/challan";
@@ -64,7 +64,7 @@ async function studentFinder(where: object = {}) {
   return (roll: string) => exact.get(normalizeRollInput(roll)) ?? (/^\d+$/.test(roll) ? short.get(roll.replace(/^0+/, "")) ?? undefined : undefined);
 }
 
-async function plan(kind: ImportKind, rows: Row[], date: (s: string) => string | null, extra: { id: string; userId: string }): Promise<Plan | { error: string }> {
+async function plan(kind: ImportKind, rows: Row[], date: (s: string) => string | null, extra: { id: string; userId: string; sheet?: Set<string> }): Promise<Plan | { error: string }> {
   if (kind === "courses") {
     const old = await prisma.course.findMany({ select: { title: true, code: true } });
     const have = new Set(old.map((c) => lower(c.title))), seen = new Set<string>();
@@ -245,6 +245,8 @@ async function plan(kind: ImportKind, rows: Row[], date: (s: string) => string |
     const status = word === "absent" || word === "a" ? ("ABSENT" as const) : word === "notsubmitted" ? ("NOT_SUBMITTED" as const) : ("MARKED" as const);
     if (status === "MARKED" && raw === "") return SKIP;
     if (!s) return roll ? `No student of this course has the roll number ${roll}.` : "Write the roll number.";
+    // Only students on this user's marks sheet: the batch's, and for a teacher their own.
+    if (extra.sheet && !extra.sheet.has(s.id)) return `${roll} is not on your marks sheet for this assessment.`;
     if (old.has(s.id)) return ALREADY;
     if (seen.has(s.id)) return `${roll} is two times in the file.`;
     const marks = status === "MARKED" ? readMoney(raw) : null;
@@ -260,9 +262,12 @@ async function run(kindText: string, text: string, fileName: string, id: string,
   const kind = String(kindText);
   const user = isImportKind(kind) ? await sessionFor(IMPORT_AREA[kind]) : null;
   if (!user || !isImportKind(kind) || !(user.role === "ADMIN" || (user.role === "TEACHER" && kind === "marks"))) redirect("/login");
+  let sheet: Set<string> | undefined;
   if (kind === "marks") {
-    const paper = await prisma.assessment.findUnique({ where: { id: String(id) }, select: { courseId: true } });
-    if (!paper || !(await manageableCourses(user))?.some((c) => c.id === paper.courseId)) return { error: "This assessment was not found." };
+    const paper = await prisma.assessment.findUnique({ where: { id: String(id) }, select: { courseId: true, batchId: true, marks: { select: { studentId: true } } } });
+    const acc = await assessmentAccess(user);
+    if (!paper || !acc || !opensAssessment(acc, paper)) return { error: "This assessment was not found." };
+    sheet = new Set((await prisma.student.findMany({ where: await sheetWhere(acc, paper, paper.marks.map((m) => m.studentId)), select: { id: true } })).map((s) => s.id));
   }
   if (typeof text !== "string" || text.length > 2_000_000) return { error: "This file is too big. Please use smaller parts." };
 
@@ -286,7 +291,7 @@ async function run(kindText: string, text: string, fileName: string, id: string,
   if (order === "mixed") return { error: "Some dates have the day first and some the month first. Please write all dates like 05 Dec 2026." };
   const slash = written.find((v) => /^\d{1,2}[/.-]\d{1,2}[/.-]\d{2,4}/.test(v)), means = slash && readDate(slash, order);
 
-  const p = await plan(kind, rows, (s) => readDate(s, order), { id: kind === "marks" ? String(id) : user.instituteId, userId: user.id });
+  const p = await plan(kind, rows, (s) => readDate(s, order), { id: kind === "marks" ? String(id) : user.instituteId, userId: user.id, sheet });
   if ("error" in p) return p;
   const result: ImportResult = { ready: p.ready, already: p.already, problems: p.problems.slice(0, 100), dates: means ? `${slash} is read as ${day(parseDateInput(means))}.` : undefined };
   if (!save) return result;
